@@ -766,9 +766,10 @@
   will-change: transform, opacity;
 }
 
-/* 锚定在波形带上的便签卡与纯白无框待办行 */
+/* 锚定在波形带上的 iOS / Google 微组件 */
 .bd-tape-ann {
   position: absolute;
+  left: 0;
   will-change: transform, opacity;
   opacity: 0;
 }
@@ -781,17 +782,17 @@
   top: 14px;
 }
 
-/* 极浅灰无边框无阴影扁平便签卡（1:1 复刻 New app idea / Design Agency） */
-.bd-tape-ann.is-note {
+/* 极浅灰无边框无阴影扁平便签卡（iOS Notes） */
+.bd-tape-ann.is-ios-note {
   width: 186px;
   padding: 11px 14px;
-  border-radius: 14px;
+  border-radius: 15px;
   background: #f6f6f8;
   border: 0;
   box-shadow: none;
 }
 
-.bd-tape-ann.is-note strong {
+.bd-tape-ann.is-ios-note strong {
   display: block;
   font-size: 13.5px;
   font-weight: 600;
@@ -800,7 +801,7 @@
   margin-bottom: 3px;
 }
 
-.bd-tape-ann.is-note p {
+.bd-tape-ann.is-ios-note p {
   margin: 0;
   font-size: 12px;
   font-weight: 400;
@@ -808,9 +809,9 @@
   line-height: 1.38;
 }
 
-/* 裸浮在纯白画布上的待办勾选行（无底色、无边框、无阴影，1:1 复刻 Finish app design / Design Portfolio） */
-.bd-tape-ann.is-todo,
-.bd-tape-ann.is-done {
+/* 裸浮在纯白画布上的待办勾选行（iOS Reminders） */
+.bd-tape-ann.is-ios-todo,
+.bd-tape-ann.is-ios-done {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -819,6 +820,123 @@
   background: transparent;
   border: 0;
   box-shadow: none;
+}
+
+/* iOS & Google 精致扁平微组件（健康 / Google 日历 / Google 天气 / 快递 / 记账） */
+.bd-tape-ann.is-ios-health,
+.bd-tape-ann.is-google-cal,
+.bd-tape-ann.is-google-weather,
+.bd-tape-ann.is-ios-parcel,
+.bd-tape-ann.is-ios-ledger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  border-radius: 16px;
+  background: #f6f6f8;
+  border: 0;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.bd-tape-ann.is-google-cal {
+  padding-left: 10px;
+  background: #f3f7fe;
+}
+
+.bd-tape-ann.is-google-weather {
+  background: #f2f8ff;
+}
+
+.bd-tape-ann.is-ios-health {
+  border-radius: 999px;
+  padding: 8px 14px 8px 9px;
+  background: #fff5f5;
+}
+
+.bd-tape-ann.is-ios-parcel {
+  background: #fdf7ef;
+}
+
+.bd-tape-ann.is-ios-ledger {
+  background: #f4f7f5;
+}
+
+/* Google 四色日程左侧色条 */
+.bd-g-bar {
+  width: 3.5px;
+  height: 28px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4285f4 0%, #34a853 45%, #fbbc05 75%, #ea4335 100%);
+  flex: none;
+}
+
+.bd-w-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.bd-w-ic.is-health {
+  border-radius: 50%;
+  background: #ffe3e3;
+  color: #f51a0f;
+}
+
+.bd-w-ic.is-gcal {
+  background: #e2eeff;
+  color: #1a73e8;
+}
+
+.bd-w-ic.is-gweather {
+  border-radius: 50%;
+  background: #fff1cc;
+  color: #f29900;
+}
+
+.bd-w-ic.is-parcel {
+  background: #fde8cd;
+  color: #c76a00;
+}
+
+.bd-w-ic.is-ledger {
+  background: #dcf2e5;
+  color: #137333;
+}
+
+.bd-w-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.bd-w-col strong {
+  font-size: 13px;
+  font-weight: 640;
+  color: #1d1d1f;
+  line-height: 1.25;
+}
+
+.bd-w-col small {
+  font-size: 11.5px;
+  color: #7c7c82;
+  line-height: 1.25;
+}
+
+.bd-w-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.bd-w-row b {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1d1d1f;
+  font-variant-numeric: tabular-nums;
 }
 
 .bd-tape-check {
