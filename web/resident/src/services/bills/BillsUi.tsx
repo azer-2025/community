@@ -101,7 +101,29 @@ export function BillsHeader({
   right?: ReactNode;
 }) {
   const navigate = useNavigate();
+  const headerRef = useRef<HTMLElement>(null);
+  const [scrolled, setScrolled] = useState(false);
   useTitle(title);
+
+  // 监听同页主滚动容器，滚动超过 8px 自动浮现苹果毛玻璃底边
+  useEffect(() => {
+    const page = headerRef.current?.parentElement;
+    if (!page) return;
+    const scroller = page.querySelector<HTMLElement>('.r-scroll, .gnl-scroll, .ha-scroll');
+    if (!scroller) return;
+    const onScroll = () => setScrolled(scroller.scrollTop > 8);
+    onScroll();
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => scroller.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    const scroller = headerRef.current?.parentElement?.querySelector<HTMLElement>('.r-scroll, .gnl-scroll, .ha-scroll');
+    scroller?.scrollTo({
+      top: 0,
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  };
 
   const handleBack = () => {
     if (onBack) {
@@ -114,7 +136,7 @@ export function BillsHeader({
   };
 
   return (
-    <header className="bl-header">
+    <header ref={headerRef} className={`bl-header${scrolled ? ' is-scrolled' : ''}`}>
       <button
         type="button"
         className="bl-circle-btn"
@@ -123,7 +145,11 @@ export function BillsHeader({
       >
         {leftIcon === 'close' ? <X size={19} strokeWidth={2.2} /> : <ChevronLeft size={21} strokeWidth={2.2} />}
       </button>
-      <h1 className="bl-header-title">{title}</h1>
+      <h1 className="bl-header-title">
+        <button type="button" className="rt-top-btn" onClick={scrollToTop}>
+          {title}
+        </button>
+      </h1>
       <div className="bl-header-right">{right ?? <span className="bl-circle-spacer" />}</div>
     </header>
   );

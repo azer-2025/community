@@ -43,7 +43,26 @@ export const stagger = (i: number) => ({ '--i': i }) as CSSProperties;
 /** 对齐生活记账 / 智能菜谱顶部栏：左 42×42 磨砂圆钮 + 居中粗体标题 + 右侧操作槽 */
 export function ArchiveHeader({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
   const navigate = useNavigate();
+  const headerRef = useRef<HTMLElement>(null);
+  const [scrolled, setScrolled] = useState(false);
   useTitle(title);
+
+  useEffect(() => {
+    const scroller = headerRef.current?.parentElement?.querySelector<HTMLElement>('.ha-scroll, .r-scroll');
+    if (!scroller) return;
+    const onScroll = () => setScrolled(scroller.scrollTop > 8);
+    onScroll();
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => scroller.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    const scroller = headerRef.current?.parentElement?.querySelector<HTMLElement>('.ha-scroll, .r-scroll');
+    scroller?.scrollTo({
+      top: 0,
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  };
 
   const handleBack = () => {
     if (onBack) {
@@ -56,11 +75,15 @@ export function ArchiveHeader({ title, onBack, right }: { title: string; onBack?
   };
 
   return (
-    <header className="ha-header">
+    <header ref={headerRef} className={`ha-header${scrolled ? ' is-scrolled' : ''}`}>
       <button type="button" className="ha-circle-btn" aria-label="返回" onClick={handleBack}>
         <ChevronLeft size={21} strokeWidth={2.2} />
       </button>
-      <h1 className="ha-header-title">{title}</h1>
+      <h1 className="ha-header-title">
+        <button type="button" className="rt-top-btn" onClick={scrollToTop}>
+          {title}
+        </button>
+      </h1>
       <div className="ha-header-right">{right ?? <span className="ha-circle-spacer" />}</div>
     </header>
   );

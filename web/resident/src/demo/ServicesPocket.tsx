@@ -27,8 +27,9 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { type ComponentType, useMemo, useState } from 'react';
+import { type ComponentType, useEffect, useMemo, useState } from 'react';
 import { AppleChipGroup, IosSheet } from '../components';
+import { prepareServiceRoute } from './serviceNavigation';
 import type { DemoService } from './ui';
 import './services-pocket.css';
 
@@ -195,6 +196,14 @@ export function ServicesPocketView({
   const [query, setQuery] = useState('');
   const [openPocket, setOpenPocket] = useState<ServiceGroup | null>(null);
 
+  // 打开任意服务口袋瞬间静默预加载该分类下全部服务分包，点进服务几乎 0ms 告别骨架屏
+  useEffect(() => {
+    if (!openPocket) return;
+    for (const item of openPocket.items) {
+      if (item.live && item.to) void prepareServiceRoute(item.to);
+    }
+  }, [openPocket]);
+
   const allServices = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const totalCount = allServices.length + (workItem ? 1 : 0);
 
@@ -313,6 +322,7 @@ export function ServicesPocketView({
                   type="button"
                   className="fp-sv-item"
                   aria-busy={preparing === s.to || undefined}
+                  onPointerDown={() => s.to && void prepareServiceRoute(s.to)}
                   onClick={() => (workItem && s.key === workItem.key && onOpenWork ? onOpenWork() : onOpen(s))}
                 >
                   <ServiceVectorIcon service={s} />
@@ -446,7 +456,7 @@ export function ServicesPocketView({
       {/* 打开信封插袋后展示该分类下的全部服务 */}
       {openPocket && (
         <IosSheet
-          title={`${openPocket.name}服务`}
+          title={openPocket.name.endsWith('助手') ? openPocket.name : `${openPocket.name}服务`}
           subtitle={`共 ${openPocket.items.length} 项，点击直接进入`}
           onClose={() => setOpenPocket(null)}
         >
@@ -457,6 +467,7 @@ export function ServicesPocketView({
                 type="button"
                 className="fp-sheet-tile"
                 aria-busy={service.live && preparing === service.to ? true : undefined}
+                onPointerDown={() => service.live && service.to && void prepareServiceRoute(service.to)}
                 onClick={() => {
                   setOpenPocket(null);
                   onOpen(service);

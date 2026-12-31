@@ -11,6 +11,7 @@ import { LOGIN_PATH } from './services/bind/flow';
 import CommunityPing from './services/community/CommunityPing';
 import { isLocalFamilyBrowser } from './services/family-plan/local-browser';
 import { DrawerProvider } from './shell/drawer/Drawer';
+import { RouteStage } from './shell/RouteStage';
 import ServiceHost from './shell/ServiceHost';
 import { NotForKids, SessionProvider, useSession } from './shell/session';
 
@@ -57,69 +58,71 @@ function AppRoutes() {
     [location.pathname, location.search, navigate],
   );
   return (
-    <Routes key={`${residentToken}:${kids ? 'kids' : 'adult'}`}>
-      <Route index element={<Landing />} />
-      <Route
-        path="s/bind/*"
-        element={
-          <NotForKids>
-            <ResidentRedirect from="/s/bind" to="/demo/account" />
-          </NotForKids>
-        }
-      />
-      <Route
-        path="s/elder/*"
-        element={
-          <NotForKids>
-            <ResidentRedirect from="/s/elder" to="/demo/elder" />
-          </NotForKids>
-        }
-      />
-      <Route
-        path="s/inbox/*"
-        element={
-          <NotForKids>
-            <ResidentRedirect from="/s/inbox" to="/demo/inbox" />
-          </NotForKids>
-        }
-      />
-      {SERVICES.filter((s) => !['bind', 'elder', 'inbox'].includes(s.dir)).map((s) => (
-        <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
-      ))}
-      <Route
-        path="demo/*"
-        element={
-          <NotForKids>
-            <Suspense fallback={<DemoSkeleton />}>
-              <Demo />
-            </Suspense>
-          </NotForKids>
-        }
-      />
-      <Route
-        path="points"
-        element={
-          <NotForKids>
-            <Suspense fallback={<DemoSkeleton />}>
-              <Points />
-            </Suspense>
-          </NotForKids>
-        }
-      />
-      {UiKit && (
+    <RouteStage>
+      <Routes key={`${residentToken}:${kids ? 'kids' : 'adult'}`}>
+        <Route index element={<Landing />} />
         <Route
-          path="ui"
+          path="s/bind/*"
           element={
             <NotForKids>
-              <Suspense fallback={null}>
-                <UiKit />
+              <ResidentRedirect from="/s/bind" to="/demo/account" />
+            </NotForKids>
+          }
+        />
+        <Route
+          path="s/elder/*"
+          element={
+            <NotForKids>
+              <ResidentRedirect from="/s/elder" to="/demo/elder" />
+            </NotForKids>
+          }
+        />
+        <Route
+          path="s/inbox/*"
+          element={
+            <NotForKids>
+              <ResidentRedirect from="/s/inbox" to="/demo/inbox" />
+            </NotForKids>
+          }
+        />
+        {SERVICES.filter((s) => !['bind', 'elder', 'inbox'].includes(s.dir)).map((s) => (
+          <Route key={s.dir} path={`s/${s.dir}/*`} element={<ServiceHost service={s} />} />
+        ))}
+        <Route
+          path="demo/*"
+          element={
+            <NotForKids>
+              <Suspense fallback={<DemoSkeleton />}>
+                <Demo />
               </Suspense>
             </NotForKids>
           }
         />
-      )}
-      <Route path="*" element={<Landing />} />
-    </Routes>
+        <Route
+          path="points"
+          element={
+            <NotForKids>
+              <Suspense fallback={<DemoSkeleton />}>
+                <Points />
+              </Suspense>
+            </NotForKids>
+          }
+        />
+        {UiKit && (
+          <Route
+            path="ui"
+            element={
+              <NotForKids>
+                <Suspense fallback={null}>
+                  <UiKit />
+                </Suspense>
+              </NotForKids>
+            }
+          />
+        )}
+        <Route path="*" element={<Landing />} />
+      </Routes>
+    </RouteStage>
   );
 }
 
