@@ -2,7 +2,8 @@ import { ChevronRight, Eye, EyeOff, Home, ShieldCheck } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, tokenStore } from '../../../api/client';
-import { Button, NavBar, useToast } from '../../../components';
+import { Button, useToast } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { type Bound, bind, setResidentPassword } from '../api';
 import { authQuery, LOGIN_PATH } from '../flow';
 import { BIND_SENT_KEY, CodeField } from './CodeField';
@@ -228,9 +229,15 @@ export default function Bind() {
 
   return (
     <div className="r-page bd-page">
-      <NavBar
+      <BillsHeader
         title={adding ? '再添一套房' : '绑定房屋'}
-        right={!adding ? <Link to={`${LOGIN_PATH}${query}`}>手机号登录</Link> : undefined}
+        right={
+          !adding ? (
+            <Link className="bd-head-pill" to={`${LOGIN_PATH}${query}`}>
+              手机号登录
+            </Link>
+          ) : undefined
+        }
       />
       <div className="r-scroll bd-scroll">
         <p className="bd-lead bd-in" style={delay(0)}>

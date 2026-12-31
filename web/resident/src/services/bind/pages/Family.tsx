@@ -7,13 +7,13 @@ import {
   Emoji,
   ErrorState,
   extractPilotInfo,
-  NavBar,
   Pill,
   PilotNotice,
   Sk,
   Skeleton,
   useToast,
 } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { FAMILY_CARE_PATH } from '../../elder/careApi';
 import { getResident } from '../api';
 import {
@@ -187,7 +187,7 @@ export default function Family() {
   if (unauthorized) {
     return (
       <div className="r-page bd-page">
-        <NavBar title="我的家人" />
+        <BillsHeader title="我的家人" />
         <div className="r-scroll bd-scroll">
           <div className="bd-card bd-family-card">
             <h2>登录已失效</h2>
@@ -213,7 +213,7 @@ export default function Family() {
 
   return (
     <div className="r-page bd-page">
-      <NavBar title={inviteId ? '家人邀请' : checkinId ? '家人的报平安' : '我的家人'} />
+      <BillsHeader title={inviteId ? '家人邀请' : checkinId ? '家人的报平安' : '我的家人'} />
       <div className="r-scroll bd-scroll">
         {!loaded && (inviteId || checkinId ? <FamilyCardSkeleton /> : <FamilyPageSkeleton />)}
 

@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import '../bills/bills.css';
 import './bind.css';
 import Bind from './pages/Bind';
 import Family from './pages/Family';

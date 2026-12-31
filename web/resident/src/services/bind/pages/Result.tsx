@@ -1,7 +1,8 @@
 import { Check, CircleAlert, Phone } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, NavBar, Pill, Sk, Skeleton } from '../../../components';
+import { Button, Pill, Sk, Skeleton } from '../../../components';
+import { BillsHeader } from '../../bills/BillsUi';
 import { houseOptions, type ResidentOut } from '../api';
 import { authQuery, FAMILY_PATH, familyQuery, loginDestination, safeNext } from '../flow';
 
@@ -43,7 +44,7 @@ export default function Result() {
     const hasCustomNext = !inviteOnly && !!nextTarget && nextTarget !== '/demo/' && nextTarget !== FAMILY_PATH;
     return (
       <div className="r-page bd-page">
-        <NavBar title="绑定结果" back={false} />
+        <BillsHeader title="绑定结果" leftIcon="close" onBack={() => navigate('/demo/', { replace: true })} />
         <div className="r-scroll bd-scroll bd-result">
           <div className="bd-badge ok">
             <Check size={40} strokeWidth={2.6} />
@@ -98,7 +99,7 @@ export default function Result() {
 
   return (
     <div className="r-page bd-page">
-      <NavBar title="绑定结果" />
+      <BillsHeader title="绑定结果" />
       <div className="r-scroll bd-scroll bd-result">
         <div className="bd-badge warn">
           <CircleAlert size={40} strokeWidth={2.4} />

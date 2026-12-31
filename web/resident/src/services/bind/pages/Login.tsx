@@ -1,4 +1,4 @@
-import { ChevronLeft, Eye, EyeOff, Globe, KeyRound, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff, Globe, KeyRound, Lock, ShieldCheck, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, api, tokenStore } from '../../../api/client';
@@ -7,9 +7,10 @@ import { useAppLanguage } from '../../../i18n';
 import { loginResident, loginWithPassword, resetResidentPassword, sendCode, setResidentPassword } from '../api';
 import { authQuery, BIND_PATH, familyQuery, loginDestination, safeNext } from '../flow';
 import { LOGIN_SENT_KEY } from './CodeField';
+import { VoiceWaveHero } from './VoiceWaveHero';
 
 type AuthTab = 'sms' | 'password';
-type ScreenMode = 'auth' | 'set_password' | 'reset_password';
+type ScreenMode = 'welcome' | 'auth' | 'set_password' | 'reset_password';
 
 const AUTH_TABS: { value: AuthTab; label: string }[] = [
   { value: 'sms', label: '验证码登录' },
@@ -26,7 +27,7 @@ export default function Login() {
   const nextTarget = safeNext(params.get('next'));
   const destination = loginDestination(params);
 
-  const [screen, setScreen] = useState<ScreenMode>('auth');
+  const [screen, setScreen] = useState<ScreenMode>('welcome');
   const [tab, setTab] = useState<AuthTab>('sms');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -194,13 +195,99 @@ export default function Login() {
     }
   };
 
+  const openAuth = (nextTab: AuthTab) => {
+    setTab(nextTab);
+    setError('');
+    setScreen('auth');
+  };
+
+  /* ==================== 极简纯白语音波形欢迎页（1:1 复刻参考视频） ==================== */
+  if (screen === 'welcome') {
+    return (
+      <div className="r-page bd-welcome-page">
+        <header className="bd-apple-topbar">
+          <span />
+          <button
+            type="button"
+            className="bd-lang-btn"
+            data-i18n-skip
+            aria-label="Switch Language"
+            onClick={() => void setLang(lang === 'zh-CN' ? 'en-US' : 'zh-CN')}
+          >
+            <Globe size={14} strokeWidth={2.1} aria-hidden="true" />
+            <span>{lang === 'zh-CN' ? 'EN' : '中文'}</span>
+          </button>
+        </header>
+
+        <div className="bd-welcome-body">
+          <div className="bd-welcome-hero">
+            <VoiceWaveHero />
+          </div>
+
+          <div className="bd-welcome-copy">
+            <h1>
+              汉阳澍社区
+              <br />
+              开口说说，管家来办
+            </h1>
+            <p>
+              {inviteOnly
+                ? '使用受邀手机号登录，完成后即可确认家人关联。'
+                : nextTarget && nextTarget !== '/demo/'
+                  ? '登录后将自动回到刚才访问的页面。'
+                  : '报事报修、生活缴费、家庭规划与健康档案，一句话交给灵邻 AI 管家。'}
+            </p>
+          </div>
+
+          <div className="bd-welcome-actions">
+            <button type="button" className="bd-welcome-btn is-primary" onClick={() => openAuth('sms')}>
+              <Smartphone size={18} strokeWidth={2.1} aria-hidden="true" />
+              <span>手机号验证码登录</span>
+            </button>
+
+            <button type="button" className="bd-welcome-btn is-secondary" onClick={() => openAuth('password')}>
+              <Lock size={17} strokeWidth={2.1} aria-hidden="true" />
+              <span>账号密码登录</span>
+            </button>
+
+            <div className="bd-welcome-links">
+              <Link className="bd-welcome-link" to={`${BIND_PATH}${query}`}>
+                绑定真实房号
+              </Link>
+              {canEnterDemo && demoAvailable && (
+                <>
+                  <span className="bd-welcome-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <a className="bd-welcome-link is-muted" href="/api/dev/demo-login">
+                    演示账号体验
+                  </a>
+                </>
+              )}
+            </div>
+
+            <footer className="bd-welcome-footer">
+              <span>武汉灵思芯创科技有限公司</span>
+              <span aria-hidden="true">·</span>
+              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">
+                鄂ICP备2026052651号-2
+              </a>
+            </footer>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ==================== 纯白极简苹果风格登录 / 设置密码 / 重置密码子页 ==================== */
   return (
     <div className="r-page bd-apple-page">
       <header className="bd-apple-topbar">
         {screen === 'reset_password' ? (
           <button
             type="button"
-            className="bd-apple-navbtn"
+            className="bd-apple-back"
+            aria-label="返回"
             onClick={() => {
               setScreen('auth');
               setTab('password');
@@ -208,12 +295,19 @@ export default function Login() {
               setPassword('');
             }}
           >
-            <ChevronLeft size={20} strokeWidth={2.2} />
-            <span>返回</span>
+            <ChevronLeft size={21} strokeWidth={2.2} />
           </button>
         ) : screen === 'auth' ? (
-          <button type="button" className="bd-apple-back" aria-label="返回" onClick={() => navigate(-1)}>
-            <ChevronLeft size={20} strokeWidth={2.2} />
+          <button
+            type="button"
+            className="bd-apple-back"
+            aria-label="返回"
+            onClick={() => {
+              setError('');
+              setScreen('welcome');
+            }}
+          >
+            <ChevronLeft size={21} strokeWidth={2.2} />
           </button>
         ) : (
           <span />
@@ -239,16 +333,21 @@ export default function Login() {
       </header>
 
       <div className="r-scroll bd-apple-scroll">
-        <div className="bd-apple-inner">
-          {/* 顶部极简 Apple ID 风格品牌头 */}
+        <div className="bd-apple-inner bd-pane-in" key={screen}>
           <div className="bd-apple-hero">
             <div className="bd-apple-logo" aria-hidden="true">
               {screen === 'set_password' ? (
-                <ShieldCheck size={28} strokeWidth={1.9} />
+                <ShieldCheck size={24} strokeWidth={2} />
               ) : screen === 'reset_password' ? (
-                <KeyRound size={26} strokeWidth={1.9} />
+                <KeyRound size={22} strokeWidth={2} />
               ) : (
-                <Sparkles size={26} strokeWidth={1.9} />
+                <span className="bd-mini-wave">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
               )}
             </div>
             <h1>
@@ -267,7 +366,6 @@ export default function Login() {
             </p>
           </div>
 
-          {/* 居中纯白圆角卡片 */}
           <form className="bd-apple-card" onSubmit={onFormSubmit} noValidate>
             {screen === 'auth' && (
               <div className="bd-apple-seg-wrap">
@@ -285,7 +383,6 @@ export default function Login() {
               </div>
             )}
 
-            {/* 手机号输入（登录 & 重置密码共用） */}
             {screen !== 'set_password' && (
               <div className="bd-apple-field">
                 <label className="bd-apple-label" htmlFor="bd-phone">
@@ -314,7 +411,6 @@ export default function Login() {
               </div>
             )}
 
-            {/* 验证码输入（验证码登录 & 重置密码共用） */}
             {(screen === 'reset_password' || (screen === 'auth' && tab === 'sms')) && (
               <div className="bd-apple-field bd-pane-in" key={`code-${screen}-${tab}`}>
                 <label className="bd-apple-label" htmlFor="bd-code">
@@ -352,7 +448,6 @@ export default function Login() {
               </div>
             )}
 
-            {/* 密码输入（密码登录 / 首次设置密码 / 重置密码） */}
             {(screen === 'set_password' ||
               screen === 'reset_password' ||
               (screen === 'auth' && tab === 'password')) && (
@@ -402,7 +497,6 @@ export default function Login() {
               </div>
             )}
 
-            {/* 确认密码（仅首次设置密码页） */}
             {screen === 'set_password' && (
               <div className="bd-apple-field bd-pane-in">
                 <label className="bd-apple-label" htmlFor="bd-pw2">
@@ -478,7 +572,6 @@ export default function Login() {
             </div>
           )}
 
-          {/* 底部企业与 ICP 备案合规页脚 */}
           <footer className="bd-apple-footer">
             <span>武汉灵思芯创科技有限公司</span>
             <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">
