@@ -123,8 +123,11 @@ export interface Overview {
 export const getChildren = () => api<ChildrenPage>(`${BASE}/children`);
 export const createChild = (c: Omit<Child, 'id'> & { consent: boolean }) =>
   api<Child>(`${BASE}/children`, { method: 'POST', json: c });
-export const startKidsMode = (id: number) =>
-  api<{ token: string; child: Child }>(`${BASE}/children/${id}/kids-mode`, { method: 'POST' });
+export const startKidsMode = (id: number, pin?: string) =>
+  api<{ token: string; child: Child }>(`${BASE}/children/${id}/kids-mode`, {
+    method: 'POST',
+    json: pin ? { pin } : {},
+  });
 
 /** 家长查看（B4-44）、控制（B4-45）、周报（B5-45） */
 export const getOverview = (id: number) => api<Overview>(`${BASE}/children/${id}/overview`);
@@ -171,7 +174,7 @@ export const explain = (topic: string) =>
 export const kidsMe = () => api<Child & { photo_max_mb: number }>(`${BASE}/kids/me`);
 /** 退出儿童模式：先给开启的家长发验证码（开发模式下 dev_code 就是验证码，D-114），再带验证码退出。 */
 export const exitCode = () => api<{ phone: string; dev_code?: string }>(`${BASE}/kids/exit-code`, { method: 'POST' });
-export const exitKidsMode = (code: string) => api(`${BASE}/kids/exit`, { method: 'POST', json: { code } });
+export const exitKidsMode = (pin: string) => api(`${BASE}/kids/exit`, { method: 'POST', json: { pin, code: pin } });
 
 /** 拍的题：申请直传 → 传进对象存储 → 认题（要几秒到十几秒）。 */
 export async function recognize(photo: Blob) {

@@ -4,13 +4,14 @@
 家长：查看页（B4-44）、家长控制（B4-45）、周报（B5-45）（D-232）。
 """
 
+import hmac
 import logging
 import tempfile
 from datetime import timedelta
 from pathlib import Path
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,6 +23,7 @@ from ..ai import vision
 from ..db import get_db
 from ..deps import current_resident
 from ..models.houses import Resident
+from ..models.phone_code import PhoneCode
 from ..models.storage import StoredFile
 from ..models.study import (
     ChildGuardian,
@@ -120,11 +122,41 @@ def create_child(body: ChildIn, me: Resident = Depends(current_resident), db: Se
     return _child_out(child)
 
 
+class StartKidsIn(BaseModel):
+    pin: str = Field(default="", max_length=6, description="家长设置的 4–6 位退出临时密码")
+
+
 @router.post("/children/{child_id}/kids-mode")
-def start_kids_mode(child_id: int, me: Resident = Depends(current_resident), db: Session = Depends(get_db)):
-    """在这台手机上开启儿童模式：返回儿童令牌，页面用它换掉手机上的居民令牌。"""
+def start_kids_mode(
+    child_id: int,
+    body: StartKidsIn | None = Body(default=None),
+    me: Resident = Depends(current_resident),
+    db: Session = Depends(get_db),
+):
+    """在这台手机上开启儿童模式：家长可设置 4–6 位退出临时密码，返回儿童令牌。"""
     child = study.child_of(db, me, child_id)
+    pin = (body.pin if body else "").strip()
+    if pin and (not pin.isdigit() or not (4 <= len(pin) <= 6)):
+        raise HTTPException(400, "临时密码请填写 4–6 位数字")
     token = study.start_kids_mode(db, child, me)
+    db.flush()
+    if pin:
+        ks = db.scalars(
+            select(KidsSession)
+            .where(KidsSession.child_id == child.id, KidsSession.ended_at.is_(None))
+            .order_by(KidsSession.id.desc())
+            .limit(1)
+        ).first()
+        if ks is not None:
+            pin_key = f"kids:{ks.id}"
+            db.add(
+                PhoneCode(
+                    phone=pin_key,
+                    purpose="kids_pin",
+                    digest=phone_code._digest(pin_key, "kids_pin", pin),
+                    expires_at=utcnow() + timedelta(days=30),
+                )
+            )
     db.commit()
     return {"token": token, "child": _child_out(child)}
 
@@ -161,14 +193,33 @@ def exit_code(session: KidsSession = Depends(study.current_kids), db: Session = 
 
 
 class ExitIn(BaseModel):
-    code: str = Field(description="家长手机收到的验证码")
+    code: str = Field(default="", description="家长设置的临时密码或手机验证码")
+    pin: str = Field(default="", description="家长设置的 4–6 位临时密码")
 
 
 @router.post("/kids/exit")
 def exit_kids_mode(body: ExitIn, session: KidsSession = Depends(study.current_kids), db: Session = Depends(get_db)):
-    """退出儿童模式第二步：验证码对了，儿童令牌作废（docs/rules/children.md「开启与退出」）。"""
-    row = phone_code.check(db, _parent_phone(db, session), EXIT_PURPOSE, body.code)
-    phone_code.use(db, row)
+    """退出儿童模式：优先校验开启时家长设置的临时密码；兼容旧会话的手机验证码退出。"""
+    submitted = (body.pin or body.code).strip()
+    if not submitted:
+        raise HTTPException(400, "请输入退出临时密码")
+    pin_key = f"kids:{session.id}"
+    pin_row = db.scalars(
+        select(PhoneCode)
+        .where(PhoneCode.phone == pin_key, PhoneCode.purpose == "kids_pin", PhoneCode.used_at.is_(None))
+        .order_by(PhoneCode.id.desc())
+        .limit(1)
+    ).first()
+    if pin_row is not None:
+        expected = phone_code._digest(pin_key, "kids_pin", submitted)
+        if not hmac.compare_digest(pin_row.digest, expected):
+            pin_row.wrong += 1
+            db.commit()
+            raise HTTPException(400, "临时密码不对，请重新输入")
+        pin_row.used_at = utcnow()
+    else:
+        row = phone_code.check(db, _parent_phone(db, session), EXIT_PURPOSE, submitted)
+        phone_code.use(db, row)
     study.end_kids_mode(session)
     db.commit()
     return {"ok": True}

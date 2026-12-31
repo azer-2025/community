@@ -80,35 +80,23 @@ export function KidsWorkspaceHeader({
   );
 }
 
-/** 家长验证码退出儿童模式弹窗（统一 BillsSheet 苹果液态玻璃风格，任意儿童页均可呼出） */
+/** 家长临时密码退出儿童模式弹窗（统一 BillsSheet 苹果液态玻璃风格，任意儿童页均可呼出） */
 export function KidsExitSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const toast = useToast();
   const navigate = useNavigate();
   const { leaveKids } = useSession();
-  const [sent, setSent] = useState<{ phone: string; dev_code?: string } | null>(null);
-  const [code, setCode] = useState('');
+  const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const send = async () => {
-    setBusy(true);
-    try {
-      setSent(await exitCode());
-    } catch (e) {
-      toast((e as Error).message, 'err');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const exit = async () => {
+    if (pin.length < 4 || busy) return;
     setBusy(true);
     try {
-      await exitKidsMode(code);
+      await exitKidsMode(pin);
       leaveKids();
-      setSent(null);
-      setCode('');
+      setPin('');
       onClose();
-      toast('已退出儿童模式，请家长重新登录');
+      toast('已退出儿童模式');
       navigate('/', { replace: true });
     } catch (e) {
       toast((e as Error).message, 'err');
@@ -118,59 +106,37 @@ export function KidsExitSheet({ open, onClose }: { open: boolean; onClose: () =>
 
   const close = () => {
     if (busy) return;
-    setSent(null);
-    setCode('');
+    setPin('');
     onClose();
   };
 
   return (
-    <BillsSheet open={open} title="退出儿童模式" subtitle="需由开启模式的家长手机验证" onClose={close}>
+    <BillsSheet open={open} title="退出儿童模式" subtitle="请输入家长开启时设置的临时密码" onClose={close}>
       <div className="kw-exit-body">
-        {!sent ? (
-          <>
-            <div className="kw-exit-tip">
-              <ShieldCheck size={18} strokeWidth={2} />
-              <p>为防止孩子误退，将向家长手机发送 6 位一次性验证码，验证通过后返回登录页。</p>
-            </div>
-            <div className="kw-exit-actions">
-              <button type="button" className="kd-a-btn-ghost" onClick={close} disabled={busy}>
-                先不退出
-              </button>
-              <button type="button" className="kd-a-btn-primary" onClick={send} disabled={busy}>
-                <LogOut size={15} />
-                {busy ? '发送中…' : '发验证码到家长手机'}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="kw-exit-tip">
-              <ShieldCheck size={18} strokeWidth={2} />
-              <div>
-                <p>验证码已发到家长手机 {sent.phone}</p>
-                {sent.dev_code && <small>开发模式验证码：{sent.dev_code}</small>}
-              </div>
-            </div>
-            <input
-              className="kw-code-input"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              placeholder="输入 6 位验证码"
-              aria-label="验证码"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            />
-            <div className="kw-exit-actions">
-              <button type="button" className="kd-a-btn-ghost" onClick={close} disabled={busy}>
-                取消
-              </button>
-              <button type="button" className="kw-btn-danger" onClick={exit} disabled={busy || code.length !== 6}>
-                {busy ? '验证中…' : '确认退出'}
-              </button>
-            </div>
-          </>
-        )}
+        <div className="kw-exit-tip">
+          <ShieldCheck size={18} strokeWidth={2} />
+          <p>为防止孩子误退，请输入开启儿童模式时设置的 4–6 位临时密码。</p>
+        </div>
+        <input
+          className="kw-code-input"
+          type="password"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={6}
+          placeholder="输入 4–6 位临时密码"
+          aria-label="临时密码"
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+        />
+        <div className="kw-exit-actions">
+          <button type="button" className="kd-a-btn-ghost" onClick={close} disabled={busy}>
+            先不退出
+          </button>
+          <button type="button" className="kw-btn-danger" onClick={() => void exit()} disabled={busy || pin.length < 4}>
+            <LogOut size={15} />
+            {busy ? '验证中…' : '确认退出'}
+          </button>
+        </div>
       </div>
     </BillsSheet>
   );

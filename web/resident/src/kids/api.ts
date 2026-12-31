@@ -30,10 +30,10 @@ export const kidsBeat = () => api<KidsStatus>('/api/study/kids/beat', { method: 
 export const kidsMe = () => api<KidChild & { photo_max_mb: number }>('/api/study/kids/me');
 export const exitCode = () =>
   api<{ phone: string; dev_code?: string }>('/api/study/kids/exit-code', { method: 'POST' });
-export const exitKidsMode = (code: string) => api('/api/study/kids/exit', { method: 'POST', json: { code } });
+export const exitKidsMode = (pin: string) => api('/api/study/kids/exit', { method: 'POST', json: { pin, code: pin } });
 export const myChildren = () => api<{ children: KidChild[] }>('/api/study/children');
-export const startKidsMode = (id: number) =>
-  api<{ token: string }>(`/api/study/children/${id}/kids-mode`, { method: 'POST' });
+export const startKidsMode = (id: number, pin?: string) =>
+  api<{ token: string }>(`/api/study/children/${id}/kids-mode`, { method: 'POST', json: pin ? { pin } : {} });
 
 /** 423 是后端锁定（时间用完、夜里、不在时段），页面上统一转成锁定页，不弹错误。 */
 export const isLocked = (e: unknown) => e instanceof ApiError && e.status === 423;

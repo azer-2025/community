@@ -29,14 +29,16 @@ export default function Parent() {
   const { enterKids } = useSession();
   const [data, reload, error] = useLoad(getChildren);
   const [confirmChild, setConfirmChild] = useState<Child | null>(null);
+  const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
 
   const start = async () => {
-    if (!confirmChild) return;
+    if (!confirmChild || pin.length < 4) return;
     setBusy(true);
     try {
-      const r = await startKidsMode(confirmChild.id);
+      const r = await startKidsMode(confirmChild.id, pin);
       enterKids(r.token);
+      setPin('');
       navigate('/', { replace: true });
     } catch (e) {
       toast((e as Error).message, 'err');
@@ -182,21 +184,47 @@ export default function Parent() {
       <BillsSheet
         open={!!confirmChild}
         title={`为「${confirmChild?.nickname ?? ''}」开启儿童模式`}
-        subtitle="切换为独立的儿童学习环境"
-        onClose={() => !busy && setConfirmChild(null)}
+        subtitle="请设置 4–6 位家长临时密码"
+        onClose={() => {
+          if (busy) return;
+          setConfirmChild(null);
+          setPin('');
+        }}
       >
         <div className="kd-a-sheet">
           <span className="kd-a-sheet-ic" aria-hidden="true">
             <Lock size={24} strokeWidth={2.2} />
           </span>
-          <p>
-            开启后，这台手机只能使用成长伙伴，您的家长账号会从这台手机退出。之后需要退出儿童模式时，用您的手机验证码即可恢复。
-          </p>
+          <p>开启后，这台手机只能使用儿童服务。请先设置一个 4–6 位数字临时密码，退出儿童模式时再次输入即可解除。</p>
+          <input
+            className="kw-code-input"
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={6}
+            placeholder="设置 4–6 位数字密码"
+            aria-label="设置临时密码"
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+          />
           <div className="kd-a-sheet-btns">
-            <button type="button" className="kd-a-btn-ghost" disabled={busy} onClick={() => setConfirmChild(null)}>
+            <button
+              type="button"
+              className="kd-a-btn-ghost"
+              disabled={busy}
+              onClick={() => {
+                setConfirmChild(null);
+                setPin('');
+              }}
+            >
               再想想
             </button>
-            <button type="button" className="kd-a-btn-primary" disabled={busy} onClick={() => void start()}>
+            <button
+              type="button"
+              className="kd-a-btn-primary"
+              disabled={busy || pin.length < 4}
+              onClick={() => void start()}
+            >
               {busy ? '开启中…' : '确认开启'}
             </button>
           </div>
