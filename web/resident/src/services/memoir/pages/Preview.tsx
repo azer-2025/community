@@ -14,6 +14,7 @@ import { tokenStore } from '../../../api/client';
 import { ErrorState, Sk, Skeleton, useLoad, useToast } from '../../../components';
 import { BASE, getPreview, type Preview as PreviewT } from '../api';
 import { Cover } from './Cover';
+import { TextSizeSheet } from './TextSizeSheet';
 import '../memoir-reader.css';
 
 type Pt = [number, number];
@@ -167,7 +168,7 @@ function PlateImage({ src, alt }: { src: string; alt: string }) {
 function paginateBook(book: PreviewT, fontSize: number): { pages: BookPage[]; chapterStarts: number[] } {
   const pages: BookPage[] = [{ id: 'front', kind: 'front' }];
   const chapterStarts: number[] = [];
-  const budget = fontSize >= 18 ? 200 : fontSize <= 15 ? 290 : 245;
+  const budget = Math.max(85, Math.round(245 * (16.5 / fontSize) ** 1.65));
 
   for (let ci = 0; ci < book.pages.length; ci += 1) {
     const chap = book.pages[ci];
@@ -294,10 +295,11 @@ export default function Preview() {
   const navigate = useNavigate();
   const [book, reload, error] = useLoad(() => getPreview(id), [id]);
   const [exporting, setExporting] = useState(false);
-  const [fontSize, setFontSize] = useState(16.5);
+  const [fontSize, setFontSize] = useState(18);
   const [pageIdx, setPageIdx] = useState(0);
   const [chromeOpen, setChromeOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
+  const [textSizeOpen, setTextSizeOpen] = useState(false);
 
   // 实时 3D 卷页状态：dir='next' 表示正向揭开当前页；dir='prev' 表示从左向右翻回上一页
   const [curl, setCurl] = useState<{ dir: 'next' | 'prev'; progress: number; lift: number } | null>(null);
@@ -707,20 +709,11 @@ export default function Preview() {
             className="mr-pill-btn"
             onClick={(e) => {
               e.stopPropagation();
-              setFontSize((s) => Math.max(14.5, s - 1));
+              setTextSizeOpen(true);
+              setChromeOpen(false);
             }}
           >
-            A-
-          </button>
-          <button
-            type="button"
-            className="mr-pill-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              setFontSize((s) => Math.min(19.5, s + 1));
-            }}
-          >
-            A+
+            Aa 字体
           </button>
           <button
             type="button"
@@ -744,6 +737,30 @@ export default function Preview() {
           </Link>
         </div>
       </footer>
+
+      {/* 1:1 复刻 Text Size Preview 悬浮纯白字号调节弹窗 */}
+      {textSizeOpen && (
+        <TextSizeSheet
+          bookTitle={book.title}
+          chapterLabel={
+            pages[safeIdx]?.chapterTitle
+              ? `第 ${(pages[safeIdx]?.chapterIdx ?? 0) + 1} 章`
+              : book.pages[0]?.title
+                ? '第 1 章'
+                : '全书'
+          }
+          sampleText={
+            pages[safeIdx]?.paragraphs?.map((p) => p.text).join('') ||
+            book.pages[pages[safeIdx]?.chapterIdx ?? 0]?.text ||
+            book.pages[0]?.text ||
+            ''
+          }
+          value={fontSize}
+          estimatePages={(s) => paginateBook(book, s).pages.length}
+          onChange={setFontSize}
+          onClose={() => setTextSizeOpen(false)}
+        />
+      )}
 
       {/* 目录抽屉 */}
       {tocOpen && (

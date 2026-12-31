@@ -526,3 +526,243 @@
     opacity: 1;
   }
 }
+
+/* ==================== 1:1 复刻 Text Size Preview 悬浮纯白字号调节底页 ==================== */
+.mr-ts-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.22);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  animation: mr-ts-fade 0.22s ease both;
+}
+
+@keyframes mr-ts-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mr-ts-sheet {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 32px;
+  padding: 12px 24px 24px;
+  box-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  animation: mr-ts-up 0.34s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+}
+
+@keyframes mr-ts-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mr-ts-grab {
+  align-self: center;
+  width: 38px;
+  height: 4.5px;
+  border-radius: 9999px;
+  background: #d1d1d6;
+  margin-bottom: 14px;
+}
+
+.mr-ts-head {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.mr-ts-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: #000000;
+}
+
+.mr-ts-head p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: #8e8e93;
+}
+
+.mr-ts-preview {
+  height: 196px;
+  overflow: hidden;
+  color: #000000;
+  line-height: 1.56;
+  font-family: 'Songti SC', 'Noto Serif CJK SC', 'STSong', 'Source Han Serif SC', Georgia, 'Times New Roman', serif;
+  -webkit-mask-image: linear-gradient(180deg, #000000 0%, #000000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000000 0%, #000000 72%, transparent 100%);
+  margin-bottom: 16px;
+}
+
+.mr-ts-passage {
+  display: block;
+  text-align: left;
+}
+
+.mr-ts-tok {
+  display: inline-block;
+  will-change: transform;
+}
+
+.mr-ts-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 13.5px;
+  color: #8e8e93;
+  margin-bottom: 18px;
+}
+
+.mr-ts-meta b {
+  color: #000000;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.mr-ts-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mr-ts-a {
+  flex: none;
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  color: #111114;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.mr-ts-a.is-sm {
+  font-size: 14px;
+}
+
+.mr-ts-a.is-lg {
+  font-size: 23px;
+}
+
+.mr-ts-track-wrap {
+  position: relative;
+  flex: 1;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  outline: none;
+}
+
+.mr-ts-track-bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  border-radius: 9999px;
+  background: #e5e5e5;
+}
+
+.mr-ts-track-fill {
+  position: absolute;
+  left: 0;
+  height: 2.5px;
+  border-radius: 9999px;
+  background: #000000;
+  transition: width 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.mr-ts-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.mr-ts-tick {
+  width: 2px;
+  height: 9px;
+  border-radius: 9999px;
+  background: #d8d8dc;
+  transition: background-color 0.16s ease;
+}
+
+.mr-ts-tick.is-on {
+  background: #000000;
+}
+
+.mr-ts-thumb {
+  position: absolute;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #ffffff;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.16),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
+  transition: left 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.mr-ts-done {
+  width: 100%;
+  height: 54px;
+  border-radius: 9999px;
+  border: 0;
+  background: #000000;
+  color: #ffffff;
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.16s ease;
+}
+
+.mr-ts-done:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-ts-mask,
+  .mr-ts-sheet,
+  .mr-ts-track-fill,
+  .mr-ts-thumb {
+    animation: none !important;
+    transition: none !important;
+  }
+}
