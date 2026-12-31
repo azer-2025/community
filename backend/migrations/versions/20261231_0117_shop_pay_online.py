@@ -1,6 +1,6 @@
 """商户门店收银方式默认改为线上付（已有门店的设置不迁移）。
 
-Revision ID: 0117_shop_pay_mode_default_online
+Revision ID: 0117_shop_pay_online
 Revises: 0116_merchant_activity_feed
 Create Date: 2026-12-31
 """
@@ -10,7 +10,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0117_shop_pay_mode_default_online"
+revision: str = "0117_shop_pay_online"
 down_revision: str | Sequence[str] | None = "0116_merchant_activity_feed"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
