@@ -1,7 +1,7 @@
 """AI 店长 · 经营分析（D-216，docs/rules/shop.md「经营报告」「爆品与滞销」「补货建议」「排班建议」「销售数据来源」）。
 
 数字类的用一家新建的测试商户、一段固定的过去日期（2025 年 3 月），自己造订单和收银数据，逐项核对；
-演示库里 5 家商户的日报再用另一种算法（直接按表加总）对一遍。店员权限（B4-51）、推送（B3-55）、手工录入（B5-51）。
+演示库里 6 家商户的日报再用另一种算法（直接按表加总）对一遍。店员权限（B4-51）、推送（B3-55）、手工录入（B5-51）。
 """
 
 from datetime import UTC, date, datetime, time, timedelta
@@ -398,12 +398,12 @@ def _independent(db, store_ids: list[int], day: date) -> tuple[int, int]:
 
 
 def test_seeded_merchants_daily(c):
-    """演示库里已通过的 5 家商户：昨天的日报和直接按表加总的一致，都有补货建议（B3-53、B4-47 的完成标准）。"""
+    """演示库里已通过的 6 家商户：昨天的日报和直接按表加总的一致，都有补货建议（B3-53、B4-47 的完成标准）。"""
     yesterday = cn_today() - timedelta(days=1)
     with SessionLocal() as db:
         demo = {name for name, _, status, *_ in MERCHANTS if status == "approved"}  # 别的测试也会建商户，只看演示的
         merchants = [m for m in db.scalars(select(Merchant).order_by(Merchant.id)) if m.name in demo]
-        assert len(merchants) == 5
+        assert len(merchants) == 6
         owners = {
             m.id: db.scalar(
                 select(MerchantUser.id).where(MerchantUser.merchant_id == m.id, MerchantUser.role == "owner")

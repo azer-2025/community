@@ -18,16 +18,14 @@ const GRAY = '#6e6e73';
 const FONT = '"PingFang SC","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
 const TITLE_MAX = 14;
 const SUB_MAX = 40;
-const DEAL_MAX = 12;
 
-type Kind = 'new' | 'deal' | 'sign';
+type Kind = 'new' | 'sign';
 const KINDS: [Kind, string, string][] = [
   ['new', '新品到店', '上面放照片，下面写到了什么'],
-  ['deal', '优惠活动', '顶上一条大字写优惠，适合配券'],
   ['sign', '店铺招牌', '店名、营业时间、地址，贴门口'],
 ];
 
-/** 周边好店里这家店的店铺页：居民扫码直接进店下单、领券 */
+/** 周边好店里这家店的店铺页：居民扫码直接进店下单 */
 const storeUrl = (id: number) => `${window.location.origin}/r/s/shops/store/${id}`;
 
 /** 一段字按宽度折行，最多 lines 行，超出的最后一行加「…」 */
@@ -130,7 +128,6 @@ interface Spec {
   store: Store;
   title: string;
   sub: string;
-  deal: string;
   photo: HTMLImageElement | null;
   withQr: boolean;
 }
@@ -165,41 +162,6 @@ function draw(ctx: CanvasRenderingContext2D, p: Spec) {
     });
     text(ctx, short, 72, H - 120, { size: 36, weight: 600, width: W - 144 - (p.withQr ? qrSize : 0) });
     if (p.withQr) qr(ctx, url, W - 72 - qrSize, H - 72 - qrSize - 50, qrSize, '扫码进店下单');
-  } else if (p.kind === 'deal') {
-    roundRect(ctx, 0, 0, W, 520, 0, BRAND);
-    text(ctx, short, 72, 72, { size: 38, weight: 600, color: 'rgba(255,255,255,0.9)', width: W - 144 });
-    text(ctx, p.deal || '写优惠', W / 2, 190, {
-      size: 150,
-      weight: 900,
-      color: '#fff',
-      width: W - 120,
-      align: 'center',
-    });
-    text(ctx, '周边好店领券，下单自动减', W / 2, 400, {
-      size: 38,
-      color: 'rgba(255,255,255,0.9)',
-      width: W,
-      align: 'center',
-    });
-    let top = 600;
-    if (p.photo) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(72, 580, W - 144, 420, 32);
-      ctx.clip();
-      cover(ctx, p.photo, 72, 580, W - 144, 420);
-      ctx.restore();
-      top = 1050;
-    }
-    let y = text(ctx, p.title || '写个标题', 72, top, { size: 68, weight: 800, width: W - 144, lines: 2, gap: 1.2 });
-    y = text(ctx, p.sub, 72, y + 16, {
-      size: 36,
-      color: GRAY,
-      width: p.withQr ? W - 144 - qrSize - 40 : W - 144,
-      lines: 3,
-      gap: 1.45,
-    });
-    if (p.withQr) qr(ctx, url, W - 72 - qrSize, H - 72 - qrSize - 50, qrSize, '扫码领券');
   } else {
     roundRect(ctx, 0, 0, W, 24, 0, BRAND);
     const size = fit(ctx, short, W - 120, 104, 64, 900);
@@ -223,12 +185,12 @@ function draw(ctx: CanvasRenderingContext2D, p: Spec) {
     if (p.store.hours)
       y = text(ctx, `营业时间 ${p.store.hours}`, W / 2, y + 30, { size: 34, width: W, align: 'center' });
     text(ctx, p.store.address, W / 2, y + 16, { size: 32, color: GRAY, width: W - 200, align: 'center' });
-    if (p.withQr) qr(ctx, url, (W - 340) / 2, 860, 340, '扫码进店：下单、领券、预约');
+    if (p.withQr) qr(ctx, url, (W - 340) / 2, 860, 340, '扫码进店：下单、预约');
   }
 }
 
 /**
- * 海报设计（D-223）：选门店和样式，填标题、说明（优惠活动可以直接选在发的券），加一张照片，带上周边好店店铺页的二维码，
+ * 海报设计（D-223）：选门店和样式，填标题、说明，加一张照片，带上周边好店店铺页的二维码，
  * 在手机上画好，保存成图片发朋友圈或打印贴门口。不经过中台、不存，换样式、改字随时重画。
  */
 export function Poster({ back }: { back: () => void }) {
@@ -239,7 +201,6 @@ export function Poster({ back }: { back: () => void }) {
   const [kind, setKind] = useState<Kind>('new');
   const [title, setTitle] = useState('');
   const [sub, setSub] = useState('');
-  const [deal, setDeal] = useState('');
   const [withQr, setWithQr] = useState(true);
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
   const [url, setUrl] = useState('');
@@ -256,13 +217,13 @@ export function Poster({ back }: { back: () => void }) {
     let alive = true;
     document.fonts.ready.then(() => {
       if (!alive) return;
-      draw(ctx, { kind, store, title, sub, deal, photo, withQr });
+      draw(ctx, { kind, store, title, sub, photo, withQr });
       setUrl(canvas.toDataURL('image/png'));
     });
     return () => {
       alive = false;
     };
-  }, [kind, store, title, sub, deal, photo, withQr]);
+  }, [kind, store, title, sub, photo, withQr]);
 
   const pick = async (f: File | undefined) => {
     if (!f) return;
@@ -291,7 +252,7 @@ export function Poster({ back }: { back: () => void }) {
 
   return (
     <SubPage title="海报设计" back={back}>
-      <p className="mc-cp-tip">选样式、写几句话、加张照片，海报上带店铺页的二维码，居民扫了直接进店下单、领券。</p>
+      <p className="mc-cp-tip">选样式、写几句话、加张照片，海报上带店铺页的二维码，居民扫了直接进店下单。</p>
       <div className="mc-pt-preview">{url ? <img src={url} alt="海报预览" /> : <i className="sk" />}</div>
       <button className="dm-btn dm-full mc-pt-save" disabled={!url} onClick={save}>
         <Download size={17} />
@@ -315,18 +276,6 @@ export function Poster({ back }: { back: () => void }) {
             ))}
           </div>
         </div>
-        {kind === 'deal' && (
-          <div className="mk-f">
-            <span>优惠（大字）</span>
-            <input
-              className="mk-edit"
-              value={deal}
-              maxLength={DEAL_MAX}
-              placeholder="比如「满 30 减 5」「第二份半价」"
-              onChange={(e) => setDeal(e.target.value)}
-            />
-          </div>
-        )}
         <label className="mk-f">
           <span>{kind === 'sign' ? '一句话招牌' : '标题'}</span>
           <input

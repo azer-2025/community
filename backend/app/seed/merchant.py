@@ -1,6 +1,6 @@
-"""演示商户（商户端账号，B，docs/merchant.md 第 3 节）：5 家已通过（鲜多多两家门店），各一名店长和店员；
+"""演示商户（商户端账号，B，docs/merchant.md 第 3 节）：6 家已通过（鲜多多两家门店），各一名店长和店员；
 另有 2 家待审核、1 家已驳回，给后台「商户审核」演示。店名、地址都是演示数据，不是真实商户。
-后加的两家（好邻居便利店、周记卤味）排在最后，前面几家的手机号和随机数不变。"""
+后加的三家（好邻居便利店、周记卤味、鲜果时光水果店）排在最后，前面几家的手机号和随机数不变。"""
 
 import random
 from datetime import datetime, timedelta
@@ -42,7 +42,17 @@ MERCHANTS = [
     ),
     ("好邻居便利店", "便利店", "approved", "", 25, [("好邻居便利店", "汉阳澍社区 2 栋底商", "07:00–23:00")]),
     ("周记卤味", "餐饮", "approved", "", 12, [("周记卤味", "汉阳澍社区西门 3 号商铺", "10:00–20:30")]),
+    (
+        "鲜果时光水果店",
+        "生鲜",
+        "approved",
+        "",
+        8,
+        [("鲜果时光水果店", "汉阳澍社区东门 5 号商铺", "08:00–22:00")],
+    ),
 ]
+# 新加的水果店默认线上付；老演示门店显式保留线下付，升级不改变已有门店的收银方式。
+ONLINE_STORES = {"鲜果时光水果店"}
 
 
 def credit_code(rng: random.Random) -> str:
@@ -75,7 +85,16 @@ def add(db: Session, rng: random.Random, now: datetime, only: set[str] | None = 
         )
         if status != "pending":
             m.reviewed_by, m.reviewed_at = reviewer.id, submitted + timedelta(hours=5)
-        m.stores = [MerchantStore(name=s, address=a, phone=f"1390000{i:02d}01", hours=h) for s, a, h in stores]
+        m.stores = [
+            MerchantStore(
+                name=s,
+                address=a,
+                phone=f"1390000{i:02d}01",
+                hours=h,
+                pay_mode="online" if s in ONLINE_STORES else "offline",
+            )
+            for s, a, h in stores
+        ]
         db.add(m)
         db.flush()
         users = [MerchantUser(merchant_id=m.id, phone=m.contact_phone, name=owner, role="owner", created_at=submitted)]

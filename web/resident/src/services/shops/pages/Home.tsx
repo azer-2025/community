@@ -145,7 +145,7 @@ export default function Home() {
           ))}
         </div>
         <Subscribe />
-        <p className="sh-foot">一期不在线付款：到店自提时付，送货上门送到时付。</p>
+        <p className="sh-foot">收银方式按门店设置：线上付下单即付，线下付到店自提或送货上门时付。</p>
       </div>
     </div>
   );
