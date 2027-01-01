@@ -1535,9 +1535,9 @@
 }
 
 /* ==================== 独立暗黑 OLED 扫描报告页（1:1 像素级复刻 scanning-a-receipt 参考视频） ==================== */
-.rp-scan-page {
-  background: #000000;
-  color: #ffffff;
+.r-page.rp-scan-page {
+  background: #000000 !important;
+  color: #ffffff !important;
   display: flex;
   flex-direction: column;
   min-height: 100svh;

@@ -63,10 +63,6 @@ export default function Shoot() {
           return;
         }
         streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play().catch(() => {});
-        }
         setCamReady(true);
       })
       .catch(() => {
@@ -77,6 +73,18 @@ export default function Shoot() {
       stopCamera();
     };
   }, [step, parsed, stopCamera]);
+
+  // video 元素在 camReady 变 true 且无待处理图时挂载，必须在此 effect 中绑定 srcObject 并触发播放（修复 iOS Safari 黑屏）
+  useEffect(() => {
+    if (!camReady || photos.length > 0) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    if (video.srcObject !== stream) {
+      video.srcObject = stream;
+    }
+    void video.play().catch(() => {});
+  }, [camReady, photos.length]);
 
   useEffect(
     () => () => {
@@ -120,6 +128,9 @@ export default function Shoot() {
         setParsed(r);
       } catch (e) {
         setStep('');
+        // 识别失败时清理当前临时图，自动恢复实时取景便于立刻重拍
+        for (const p of targetPhotos) URL.revokeObjectURL(p.url);
+        setPhotos([]);
         toast((e as Error).message, 'err');
       }
     },
