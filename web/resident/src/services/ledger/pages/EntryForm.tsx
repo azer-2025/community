@@ -463,7 +463,7 @@ function CategoryChips({
 
   return (
     <div ref={wrapRef} className="ap-chip-group">
-      {gliderStyle && <span className="ap-chip-glider" style={gliderStyle} aria-hidden="true" />}
+      {gliderStyle && <span className="ap-chip-thumb is-anim" style={gliderStyle} aria-hidden="true" />}
       {entries.map(([k, v]) => {
         const isOn = active === k;
         return (
@@ -472,7 +472,7 @@ function CategoryChips({
             type="button"
             aria-pressed={isOn}
             data-glide-active={isOn ? 'true' : undefined}
-            className={`ap-chip${isOn ? ' is-on' : ''}`}
+            className={`ap-chip-item${isOn ? ' is-on' : ''}`}
             onClick={() => onSelect(k)}
           >
             {v}
@@ -485,7 +485,7 @@ function CategoryChips({
           <span
             key={c.id}
             data-glide-active={isOn ? 'true' : undefined}
-            className={`ap-chip lg-chip-custom-wrap${isOn ? ' is-on on' : ''}`}
+            className={`ap-chip-item lg-chip-custom-wrap${isOn ? ' is-on on' : ''}`}
             style={{ padding: '0 8px 0 12px' }}
           >
             <button type="button" className="lg-chip-custom" aria-pressed={isOn} onClick={() => onSelect(c.id)}>
@@ -503,7 +503,7 @@ function CategoryChips({
           </span>
         );
       })}
-      <button type="button" className="ap-chip lg-chip-add" aria-expanded={addingCat} onClick={onToggleAdd}>
+      <button type="button" className="ap-chip-item lg-chip-add" aria-expanded={addingCat} onClick={onToggleAdd}>
         <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
         自定义
       </button>
