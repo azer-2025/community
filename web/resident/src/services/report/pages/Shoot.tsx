@@ -1,22 +1,15 @@
-import { ArrowRight, Camera, Check, ImagePlus, Plus, Sparkles, X, Zap } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { FileText, ImagePlus, Plus, X, Zap, ZapOff } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { type Photo, shrinkPhoto, useLoad, useToast } from '../../../components';
 import { BASE, createReport, dayText, getReports, type Report, uploadPage } from '../api';
 import { usePatient } from '../patient';
 
-/** 解读时一句句换着说，几十秒里让人知道还在干活 */
-const STEPS = [
-  '正在识别报告上的文字…',
-  '正在结构化提取各项指标…',
-  '正在逐项对照参考范围…',
-  '正在生成大白话解读摘要…',
-  '即将完成，请稍候…',
-];
-
 /**
- * 扫描报告（1:1 遵循 scanning-a-receipt 极简暗黑 OLED + 虹彩 AI 光晕扫描 + 静态黑白高对比解析卡）：
- * 浅 2 步流程：取景拍摄/选图 → 虹彩 AI 扫描光效 → 静谧黑白结构化摘要卡 → 查看完整报告。
+ * 1:1 复刻 scanning-a-receipt 参考视频的暗黑 OLED 扫描报告体验：
+ * - Step 1（取景拍摄）：纯黑 OLED 画布 + 顶部左 X / 中「扫描报告」/ 右闪光灯 + 「• 已检测到报告单」微胶囊 + 四角白线取景框（优先实时后置摄像头，自动降级相册/原生拍摄）+ 底部左相册方块 / 中 iOS 白色快门 / 右 Auto 切换；
+ * - Step 2（虹彩棱镜扫描）：快门按下后隐藏全部相机 UI，保留报告原图居中，绚丽虹彩棱镜光带自上而下扫过并实时调用后端 OCR 与 AI 解读；
+ * - Step 3（虹彩外晕绽放 → 静谧黑白解析卡）：解析完成后虹彩光晕自卡片边缘绽放并缓缓褪去，落回纯黑底上的深灰高对比结构化摘要卡 + 原图微附件卡 + 底部纯白胶囊「查看完整解读」主按钮。
  */
 export default function Shoot() {
   const { id, qs } = usePatient();
@@ -28,44 +21,115 @@ export default function Shoot() {
   const max = list?.pages_max ?? 6;
 
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [activeIdx, setActiveIdx] = useState(0);
   const [autoMode, setAutoMode] = useState(true);
+  const [flashOn, setFlashOn] = useState(false);
+  const [camReady, setCamReady] = useState(false);
   const [step, setStep] = useState<'' | 'up' | 'read'>('');
-  const [tick, setTick] = useState(0);
   const [parsed, setParsed] = useState<Report | null>(null);
+  const [bloomSettled, setBloomSettled] = useState(false);
 
-  const camera = useRef<HTMLInputElement>(null);
-  const album = useRef<HTMLInputElement>(null);
-  const kept = useRef(photos);
-  kept.current = photos;
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const albumInputRef = useRef<HTMLInputElement>(null);
+  const keptRef = useRef(photos);
+  keptRef.current = photos;
+
+  const stopCamera = useCallback(() => {
+    const s = streamRef.current;
+    if (s) {
+      for (const t of s.getTracks()) t.stop();
+      streamRef.current = null;
+    }
+    setCamReady(false);
+  }, []);
+
+  // 尝试开启后置实时相机预览；如无权限或桌面端则静默降级为原生拍摄/相册
+  useEffect(() => {
+    if (step || parsed) {
+      stopCamera();
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) return;
+    let alive = true;
+    navigator.mediaDevices
+      .getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1440 }, height: { ideal: 1920 } },
+        audio: false,
+      })
+      .then((stream) => {
+        if (!alive) {
+          for (const t of stream.getTracks()) t.stop();
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play().catch(() => {});
+        }
+        setCamReady(true);
+      })
+      .catch(() => {
+        if (alive) setCamReady(false);
+      });
+    return () => {
+      alive = false;
+      stopCamera();
+    };
+  }, [step, parsed, stopCamera]);
 
   useEffect(
     () => () => {
-      for (const p of kept.current) URL.revokeObjectURL(p.url);
+      stopCamera();
+      for (const p of keptRef.current) URL.revokeObjectURL(p.url);
     },
-    [],
+    [stopCamera],
   );
 
+  // 从「从相册选」进入时自动弹出相册
+  const openedAlbumRef = useRef(false);
   useEffect(() => {
-    if (step !== 'read') return;
-    setTick(0);
-    const t = window.setInterval(() => setTick((n) => Math.min(n + 1, STEPS.length - 1)), 6500);
-    return () => window.clearInterval(t);
-  }, [step]);
-
-  // 从「从相册选」入口进入时自动唤起相册选择器
-  const openedRef = useRef(false);
-  useEffect(() => {
-    if (albumFirst && !openedRef.current) {
-      openedRef.current = true;
-      const t = window.setTimeout(() => album.current?.click(), 180);
+    if (albumFirst && !openedAlbumRef.current) {
+      openedAlbumRef.current = true;
+      const t = window.setTimeout(() => albumInputRef.current?.click(), 180);
       return () => window.clearTimeout(t);
     }
   }, [albumFirst]);
 
-  const pick = async (input: HTMLInputElement | null) => {
+  // 解析完成后 750ms 让虹彩光晕自然褪去并点亮底部纯白 CTA（1:1 复刻视频 00:05.0 -> 00:06.5）
+  useEffect(() => {
+    if (!parsed) {
+      setBloomSettled(false);
+      return;
+    }
+    const t = window.setTimeout(() => setBloomSettled(true), 780);
+    return () => window.clearTimeout(t);
+  }, [parsed]);
+
+  const runScan = useCallback(
+    async (targetPhotos: Photo[]) => {
+      if (!targetPhotos.length) return;
+      stopCamera();
+      setStep('up');
+      try {
+        const ids: number[] = [];
+        for (const p of targetPhotos) ids.push(await uploadPage(p.blob, id));
+        setStep('read');
+        const r = await createReport(ids, id);
+        setStep('');
+        setParsed(r);
+      } catch (e) {
+        setStep('');
+        toast((e as Error).message, 'err');
+      }
+    },
+    [id, stopCamera, toast],
+  );
+
+  const pickFiles = async (input: HTMLInputElement | null) => {
     const files = Array.from(input?.files ?? []);
     if (input) input.value = '';
+    if (!files.length) return;
     const room = max - photos.length;
     if (files.length > room) toast(`最多 ${max} 页，超出部分未添加`, 'err');
     const added: Photo[] = [];
@@ -76,53 +140,69 @@ export default function Shoot() {
         toast((e as Error).message, 'err');
       }
     }
-    if (added.length > 0) {
-      setPhotos((prev) => {
-        const next = [...prev, ...added];
-        setActiveIdx(next.length - 1);
-        return next;
-      });
+    if (!added.length) return;
+    const next = [...photos, ...added];
+    setPhotos(next);
+    // 自动模式下选完直接进入 1:1 虹彩扫描流程
+    if (autoMode) {
+      void runScan(next);
     }
   };
 
-  const drop = (i: number) => {
-    setPhotos((prev) => {
-      URL.revokeObjectURL(prev[i].url);
-      const next = prev.filter((_, j) => j !== i);
-      setActiveIdx((cur) => Math.max(0, Math.min(cur, next.length - 1)));
-      return next;
-    });
+  const handleShutter = async () => {
+    if (step) return;
+    const video = videoRef.current;
+    if (camReady && video && video.videoWidth > 0 && video.videoHeight > 0) {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+        if (blob) {
+          try {
+            const p = await shrinkPhoto(new File([blob], 'report.jpg', { type: 'image/jpeg' }));
+            const next = [...photos, p].slice(0, max);
+            setPhotos(next);
+            if (autoMode) {
+              void runScan(next);
+            }
+            return;
+          } catch (e) {
+            toast((e as Error).message, 'err');
+            return;
+          }
+        }
+      }
+    }
+    // 无实时视频流时唤起原生相机
+    cameraInputRef.current?.click();
   };
 
-  const resetAll = () => {
+  const toggleFlash = async () => {
+    const next = !flashOn;
+    setFlashOn(next);
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (track && 'applyConstraints' in track) {
+      try {
+        await track.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] });
+      } catch {
+        // 部分设备不支持手电筒约束，仅保留状态反馈
+      }
+    }
+  };
+
+  const retake = () => {
     if (step) return;
     for (const p of photos) URL.revokeObjectURL(p.url);
     setPhotos([]);
-    setActiveIdx(0);
     setParsed(null);
-  };
-
-  const startScan = async () => {
-    if (!photos.length || step) return;
-    setStep('up');
-    try {
-      const ids: number[] = [];
-      for (const p of photos) ids.push(await uploadPage(p.blob, id));
-      setStep('read');
-      const r = await createReport(ids, id);
-      setStep('');
-      setParsed(r);
-    } catch (e) {
-      setStep('');
-      toast((e as Error).message, 'err');
-    }
+    setBloomSettled(false);
   };
 
   const scanning = Boolean(step);
-  const currentPhoto = photos[activeIdx] ?? photos[0];
-  const headerTitle = parsed ? '识别结果' : scanning ? '正在解读' : '扫描报告';
-
-  // 解析完成后优先展示异常项，最多 4 条作为结构化摘要预览
+  const coverPhoto = photos[photos.length - 1];
   const previewItems = parsed
     ? [
         ...parsed.items.filter((it) => it.flag !== 'normal'),
@@ -130,269 +210,235 @@ export default function Shoot() {
       ].slice(0, 4)
     : [];
 
-  return (
-    <div className={`r-page rp-scan-page${scanning ? ' is-scanning' : ''}${parsed ? ' is-parsed' : ''}`}>
-      {/* 顶部悬浮暗黑工具栏：左 X 关闭 / 中标题 / 右上下文胶囊（重拍 / 相册） */}
-      <header className="rp-scan-top">
-        <button
-          type="button"
-          className="rp-scan-x"
-          aria-label="关闭扫描"
-          onClick={() => navigate(-1)}
-          disabled={scanning}
-        >
-          <X size={19} strokeWidth={2.2} />
-        </button>
-
-        <h1 className="rp-scan-title">{headerTitle}</h1>
-
-        {parsed || photos.length > 0 ? (
-          <button type="button" className="rp-scan-pill" onClick={resetAll} disabled={scanning}>
+  /* ==================== Step 3：虹彩外晕绽放 → 静谧黑白高对比解析结果页 ==================== */
+  if (parsed) {
+    return (
+      <div className={`r-page rp-scan-page is-result${bloomSettled ? ' is-settled' : ''}`}>
+        <header className="rp-scan-res-top">
+          <button type="button" className="rp-scan-circle" aria-label="关闭" onClick={() => navigate(-1)}>
+            <X size={18} strokeWidth={2.2} />
+          </button>
+          <button type="button" className="rp-scan-retake" onClick={retake}>
             重拍
           </button>
-        ) : (
-          <button type="button" className="rp-scan-pill" onClick={() => album.current?.click()}>
-            相册
-          </button>
-        )}
-      </header>
+        </header>
 
-      {/* 主单列居中内容区 */}
-      <div className="r-scroll rp-scan-scroll">
-        <div className="rp-scan-stage">
-          {parsed ? (
-            /* ==================== Step 2：静谧黑白高对比结构化报告摘要卡 ==================== */
-            <div className="rp-scan-result-wrap">
-              <section className="rp-scan-receipt" aria-label="报告解析摘要">
-                <div className="rp-scan-receipt-head">
-                  <div className="rp-scan-receipt-title">
-                    <span className="rp-scan-receipt-kicker">{parsed.kind_name}</span>
-                    <h2>{parsed.title}</h2>
-                  </div>
-                  <div className="rp-scan-receipt-total">
-                    <strong>{parsed.abnormal > 0 ? parsed.abnormal : '0'}</strong>
-                    <span>{parsed.abnormal > 0 ? '项异常' : '全部正常'}</span>
+        <div className="r-scroll rp-scan-res-scroll">
+          <div className="rp-scan-res-inner">
+            <h1 className="rp-scan-res-h1">新报告解读</h1>
+
+            <div className="rp-scan-card-bloom-wrap">
+              {/* 卡片显现瞬间的绚丽虹彩外光晕（780ms 后优雅淡出归于静谧纯黑） */}
+              <div className="rp-scan-res-bloom" aria-hidden="true" />
+
+              <section className="rp-scan-receipt" aria-label="报告解读摘要">
+                <div className="rp-scan-rc-head">
+                  <span className="rp-scan-rc-ic" aria-hidden="true">
+                    <FileText size={17} strokeWidth={1.9} />
+                  </span>
+                  <div className="rp-scan-rc-hmeta">
+                    <strong>{parsed.title}</strong>
+                    <span>{parsed.hospital || parsed.kind_name}</span>
                   </div>
                 </div>
 
-                <div className="rp-scan-divider" />
-
-                <dl className="rp-scan-meta">
+                <div className="rp-scan-rc-two">
                   <div>
-                    <dt>检查机构</dt>
-                    <dd>{parsed.hospital || '已自动识别'}</dd>
+                    <b>{dayText(parsed.report_date ?? parsed.created_at)}</b>
+                    <small>共 {parsed.items.length} 项指标</small>
                   </div>
-                  <div>
-                    <dt>报告日期</dt>
-                    <dd>{dayText(parsed.report_date ?? parsed.created_at)}</dd>
+                  <div className="is-r">
+                    <b>{parsed.kind_name}</b>
+                    <small>{photos.length || 1} 页原图</small>
                   </div>
-                  <div>
-                    <dt>识别指标</dt>
-                    <dd>共 {parsed.items.length} 项</dd>
-                  </div>
-                  {parsed.rechecks.length > 0 && (
-                    <div>
-                      <dt>复查提醒</dt>
-                      <dd>{parsed.rechecks.length} 项建议复查</dd>
-                    </div>
-                  )}
-                </dl>
+                </div>
 
                 {previewItems.length > 0 && (
-                  <>
-                    <div className="rp-scan-divider" />
-                    <ul className="rp-scan-items">
-                      {previewItems.map((it) => (
-                        <li key={`${it.name}-${it.value}-${it.unit}`}>
-                          <span className="rp-scan-item-name">
-                            {it.flag !== 'normal' && <i className="rp-scan-item-dot" aria-hidden="true" />}
-                            {it.name}
-                          </span>
-                          <span className={`rp-scan-item-val${it.flag !== 'normal' ? ' is-warn' : ''}`}>
-                            {it.value}
-                            {it.unit ? ` ${it.unit}` : ''}
-                            {it.flag === 'high' ? ' ↑' : it.flag === 'low' ? ' ↓' : ''}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </section>
-
-              {/* Micro Attachment Card：原图缩略图与隐私清除状态 */}
-              {currentPhoto && (
-                <div className="rp-scan-attach">
-                  <img src={currentPhoto.url} alt="已扫描报告缩略图" />
-                  <div className="rp-scan-attach-info">
-                    <b>已识别 {photos.length} 页报告</b>
-                    <span>原图识别后自动销毁，仅保留结构化解读</span>
-                  </div>
-                  <span className="rp-scan-attach-ok" aria-hidden="true">
-                    <Check size={14} strokeWidth={2.6} />
-                  </span>
-                </div>
-              )}
-            </div>
-          ) : (
-            /* ==================== Step 1 & Scanning：取景框卡 + AI 虹彩光晕扫描态 ==================== */
-            <div className={`rp-scan-card-shell${scanning ? ' is-bloom' : ''}`}>
-              {/* 仅在 AI 扫描计算态浮现的弥散虹彩霓虹外光晕 */}
-              <div className="rp-scan-bloom" aria-hidden="true" />
-
-              <div className="rp-scan-viewfinder">
-                {/* 四角取景细线角标 */}
-                <span className="rp-vf-corner is-tl" aria-hidden="true" />
-                <span className="rp-vf-corner is-tr" aria-hidden="true" />
-                <span className="rp-vf-corner is-bl" aria-hidden="true" />
-                <span className="rp-vf-corner is-br" aria-hidden="true" />
-
-                {currentPhoto ? (
-                  <div className="rp-scan-preview">
-                    <img src={currentPhoto.url} alt={`第 ${activeIdx + 1} 页报告`} />
-                    {scanning && <div className="rp-scan-beam" aria-hidden="true" />}
-                    <div className="rp-scan-badge">
-                      {scanning ? (
-                        <>
-                          <Sparkles size={13} strokeWidth={2.2} />
-                          <span>{step === 'up' ? '正在上传页面…' : STEPS[tick]}</span>
-                        </>
-                      ) : (
-                        <span>
-                          第 {activeIdx + 1} / {photos.length} 页
+                  <ul className="rp-scan-rc-list">
+                    {previewItems.map((it) => (
+                      <li key={`${it.name}-${it.value}-${it.unit}`}>
+                        <span className="rp-scan-rc-name">{it.name}</span>
+                        <span className="rp-scan-rc-val">
+                          {it.value}
+                          {it.unit ? ` ${it.unit}` : ''}
+                          {it.flag === 'high' ? ' ↑' : it.flag === 'low' ? ' ↓' : ''}
                         </span>
-                      )}
-                    </div>
-                    {!scanning && (
-                      <button
-                        type="button"
-                        className="rp-scan-del"
-                        aria-label="移除当前页"
-                        onClick={() => drop(activeIdx)}
-                      >
-                        <X size={14} strokeWidth={2.4} />
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="rp-scan-empty-trigger"
-                    onClick={() => camera.current?.click()}
-                    disabled={scanning}
-                  >
-                    <span className="rp-scan-reticle" aria-hidden="true">
-                      <Camera size={26} strokeWidth={1.7} />
-                    </span>
-                    <strong>对准体检单或化验单</strong>
-                    <span>光线均匀、文字清晰，最多连拍 {max} 页</span>
-                  </button>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </div>
 
-              {/* 多页缩略图 Micro Attachment 条 */}
-              {photos.length > 0 && !scanning && (
-                <section className="rp-scan-strip" aria-label="已拍摄页面">
-                  {photos.map((p, i) => (
-                    <button
-                      key={p.url}
-                      type="button"
-                      className={`rp-scan-thumb${i === activeIdx ? ' is-on' : ''}`}
-                      onClick={() => setActiveIdx(i)}
-                    >
-                      <img src={p.url} alt={`第 ${i + 1} 页`} />
-                      <span>{i + 1}</span>
-                    </button>
-                  ))}
-                  {photos.length < max && (
-                    <>
-                      <button
-                        type="button"
-                        className="rp-scan-thumb-add"
-                        aria-label="继续拍摄"
-                        onClick={() => camera.current?.click()}
-                      >
-                        <Plus size={18} strokeWidth={2.2} />
-                      </button>
-                      <button
-                        type="button"
-                        className="rp-scan-thumb-add"
-                        aria-label="从相册追加"
-                        onClick={() => album.current?.click()}
-                      >
-                        <ImagePlus size={17} strokeWidth={2} />
-                      </button>
-                    </>
-                  )}
-                </section>
-              )}
+                <div className="rp-scan-rc-div" />
 
-              {scanning && (
-                <p className="rp-scan-wait-note" role="status">
-                  AI 正在提取指标与参考区间，通常需 20～40 秒，请勿退出页面
-                </p>
-              )}
+                <div className="rp-scan-rc-sub">
+                  <div>
+                    <span>识别指标</span>
+                    <span>{parsed.items.length} 项</span>
+                  </div>
+                  <div>
+                    <span>建议复查</span>
+                    <span>{parsed.rechecks.length} 项</span>
+                  </div>
+                </div>
+
+                <div className="rp-scan-rc-total">
+                  <span>异常项</span>
+                  <strong>{parsed.abnormal > 0 ? `${parsed.abnormal} 项` : '全部正常'}</strong>
+                </div>
+
+                <div className="rp-scan-rc-foot">
+                  <span>AI 解读仅供参考</span>
+                  <span>原图自动销毁</span>
+                </div>
+              </section>
             </div>
+
+            {/* 原图微附件卡（错峰淡入，1:1 复刻 Original photo 卡片） */}
+            {coverPhoto && (
+              <div className="rp-scan-attach">
+                <img src={coverPhoto.url} alt="原始报告缩略图" />
+                <div className="rp-scan-attach-meta">
+                  <b>原始报告照片</b>
+                  <span>已关联本次解读 · 共 {photos.length} 页</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <footer className="rp-scan-res-dock">
+          <button
+            type="button"
+            className={`rp-scan-cta${bloomSettled ? ' is-lit' : ''}`}
+            onClick={() => navigate(`${BASE}/r/${parsed.id}${qs}`, { replace: true })}
+          >
+            查看完整解读
+          </button>
+        </footer>
+      </div>
+    );
+  }
+
+  /* ==================== Step 1 & Step 2：纯黑 OLED 相机取景 → 虹彩棱镜光带扫描 ==================== */
+  return (
+    <div className={`r-page rp-scan-page${scanning ? ' is-scanning' : ''}`}>
+      {/* 顶部相机工具栏（扫描中自动淡出，1:1 复刻视频 00:02.5） */}
+      <header className="rp-scan-cam-top">
+        <button type="button" className="rp-scan-circle" aria-label="关闭扫描" onClick={() => navigate(-1)}>
+          <X size={18} strokeWidth={2.2} />
+        </button>
+
+        <div className="rp-scan-cam-mid">
+          <h1>扫描报告</h1>
+          <span className="rp-scan-detect-pill">
+            <i aria-hidden="true" />
+            {photos.length > 0
+              ? `已拍 ${photos.length} / ${max} 页`
+              : camReady
+                ? '已检测到报告单'
+                : '对准体检单或化验单'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          className={`rp-scan-circle${flashOn ? ' is-on' : ''}`}
+          aria-label={flashOn ? '关闭闪光灯' : '打开闪光灯'}
+          onClick={() => void toggleFlash()}
+        >
+          {flashOn ? <Zap size={17} strokeWidth={2.2} /> : <ZapOff size={17} strokeWidth={2} />}
+        </button>
+      </header>
+
+      {/* 中央无边框纯黑取景舞台 + 四角白线框 + 虹彩棱镜扫描光带 */}
+      <div className="rp-scan-cam-stage">
+        <div className={`rp-scan-doc-frame${scanning ? ' is-active' : ''}`}>
+          {/* 四角纯白取景角标（扫描启动时丝滑隐藏） */}
+          <span className="rp-vf-c is-tl" aria-hidden="true" />
+          <span className="rp-vf-c is-tr" aria-hidden="true" />
+          <span className="rp-vf-c is-bl" aria-hidden="true" />
+          <span className="rp-vf-c is-br" aria-hidden="true" />
+
+          {coverPhoto ? (
+            <div className="rp-scan-doc-img-wrap">
+              <img src={coverPhoto.url} alt="待识别报告" className="rp-scan-doc-img" />
+              {scanning && <div className="rp-scan-prism-band" aria-hidden="true" />}
+            </div>
+          ) : camReady ? (
+            <video ref={videoRef} className="rp-scan-video" playsInline muted autoPlay />
+          ) : (
+            <button
+              type="button"
+              className="rp-scan-paper-guide"
+              onClick={() => cameraInputRef.current?.click()}
+              aria-label="点击拍摄报告"
+            >
+              <div className="rp-scan-guide-lines" aria-hidden="true">
+                <i style={{ width: '58%' }} />
+                <i style={{ width: '82%' }} />
+                <i style={{ width: '74%' }} />
+                <i style={{ width: '88%' }} />
+                <i style={{ width: '64%' }} />
+              </div>
+              <span>轻触快门或此处拍摄体检单</span>
+            </button>
           )}
         </div>
 
-        <input
-          ref={camera}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          onChange={(e) => void pick(e.target)}
-        />
-        <input ref={album} type="file" accept="image/*" multiple hidden onChange={(e) => void pick(e.target)} />
-      </div>
-
-      {/* 底部固定操作区：无图时相机快门栏 / 有图或解析完成时纯白高对比全宽胶囊主按钮 */}
-      <footer className="rp-scan-dock">
-        {parsed ? (
-          <button
-            type="button"
-            className="rp-scan-cta"
-            onClick={() => navigate(`${BASE}/r/${parsed.id}${qs}`, { replace: true })}
-          >
-            <span>查看完整报告解读</span>
-            <ArrowRight size={18} strokeWidth={2.3} />
-          </button>
-        ) : photos.length === 0 ? (
-          <div className="rp-scan-cam-bar">
-            <button type="button" className="rp-scan-mod" onClick={() => album.current?.click()}>
-              <ImagePlus size={17} strokeWidth={2} />
-              <span>相册</span>
+        {/* 手动多页模式下支持继续添加并手动点击开始 */}
+        {!scanning && !autoMode && photos.length > 0 && (
+          <div className="rp-scan-manual-bar">
+            <button type="button" className="rp-scan-mini-add" onClick={() => cameraInputRef.current?.click()}>
+              <Plus size={15} strokeWidth={2.3} />
+              再拍一页
             </button>
-
-            <button
-              type="button"
-              className="rp-scan-shutter"
-              aria-label="拍摄报告"
-              onClick={() => camera.current?.click()}
-            >
-              <span />
-            </button>
-
-            <button
-              type="button"
-              className={`rp-scan-mod${autoMode ? ' is-on' : ''}`}
-              onClick={() => setAutoMode((v) => !v)}
-            >
-              <Zap size={16} strokeWidth={2} />
-              <span>{autoMode ? '自动' : '手动'}</span>
+            <button type="button" className="rp-scan-mini-go" onClick={() => void runScan(photos)}>
+              开始扫描解读（{photos.length} 页）
             </button>
           </div>
-        ) : (
-          <button type="button" className="rp-scan-cta" disabled={scanning} onClick={() => void startScan()}>
-            {step === 'up'
-              ? '正在上传页面…'
-              : step === 'read'
-                ? 'AI 正在解读报告…'
-                : `开始 AI 解读（${photos.length} 页）`}
-          </button>
         )}
+      </div>
+
+      {/* 底部 iOS 相机快门栏（扫描中自动淡出） */}
+      <footer className="rp-scan-cam-dock">
+        <button
+          type="button"
+          className="rp-scan-gallery-btn"
+          aria-label="从相册选择报告"
+          onClick={() => albumInputRef.current?.click()}
+        >
+          {coverPhoto ? <img src={coverPhoto.url} alt="" /> : <ImagePlus size={20} strokeWidth={1.9} />}
+        </button>
+
+        <button type="button" className="rp-scan-shutter" aria-label="拍摄报告" onClick={() => void handleShutter()}>
+          <span />
+        </button>
+
+        <button
+          type="button"
+          className={`rp-scan-auto-btn${autoMode ? ' is-on' : ''}`}
+          onClick={() => setAutoMode((v) => !v)}
+        >
+          {autoMode ? '自动' : '多页'}
+        </button>
       </footer>
+
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => void pickFiles(e.target)}
+      />
+      <input
+        ref={albumInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => void pickFiles(e.target)}
+      />
     </div>
   );
 }

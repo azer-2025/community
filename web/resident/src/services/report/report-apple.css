@@ -1,4 +1,4 @@
-/* 报告解读：四角取景框扫描区 + 纵向病历时间轴（纯白苹果风，对齐生活记账 / BillsUi 材质与动效） */
+﻿/* 报告解读：四角取景框扫描区 + 纵向病历时间轴（纯白苹果风，对齐生活记账 / BillsUi 材质与动效） */
 
 .rp-page.bl-page {
   --rp-spring: cubic-bezier(0.32, 0.72, 0, 1);
@@ -1534,7 +1534,7 @@
   opacity: 0.9;
 }
 
-/* ==================== 独立暗黑 OLED 扫描报告页（1:1 遵循 scanning-a-receipt 规范） ==================== */
+/* ==================== 独立暗黑 OLED 扫描报告页（1:1 像素级复刻 scanning-a-receipt 参考视频） ==================== */
 .rp-scan-page {
   background: #000000;
   color: #ffffff;
@@ -1545,678 +1545,339 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.rp-scan-top {
-  flex: none;
-  display: grid;
-  grid-template-columns: 72px 1fr 72px;
-  align-items: center;
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
-  background: rgba(0, 0, 0, 0.84);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  z-index: 10;
-}
-
-.rp-scan-x {
-  width: 40px;
-  height: 40px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #2c2c2e;
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  justify-self: start;
-  -webkit-appearance: none;
-  appearance: none;
-  transition:
-    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1),
-    background-color 0.16s ease;
-}
-
-.rp-scan-x:active:not(:disabled) {
-  transform: scale(0.92);
-  background: #3a3a3c;
-}
-
-.rp-scan-x:disabled {
-  opacity: 0.36;
-}
-
-.rp-scan-title {
-  margin: 0;
-  text-align: center;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: #ffffff;
-}
-
-.rp-scan-pill {
-  justify-self: end;
+.rp-scan-circle {
+  width: 36px;
   height: 36px;
-  padding: 0 14px;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #2c2c2e;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 13.5px;
-  font-weight: 500;
+  border: 0;
+  background: rgba(255, 255, 255, 0.13);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
   cursor: pointer;
+  flex: none;
   -webkit-appearance: none;
   appearance: none;
   transition:
-    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.15s cubic-bezier(0.32, 0.72, 0, 1),
     background-color 0.16s ease;
 }
 
-.rp-scan-pill:active:not(:disabled) {
-  transform: scale(0.94);
-  background: #3a3a3c;
+.rp-scan-circle:active {
+  transform: scale(0.9);
+  background: rgba(255, 255, 255, 0.22);
 }
 
-.rp-scan-pill:disabled {
-  opacity: 0.36;
+.rp-scan-circle.is-on {
+  background: #ffffff;
+  color: #000000;
 }
 
-.rp-scan-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 12px 20px 24px;
-  display: flex;
-  flex-direction: column;
-}
-
-.rp-scan-stage {
-  flex: 1;
-  width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-/* 取景框外壳与虹彩 AI 光晕 */
-.rp-scan-card-shell {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.rp-scan-bloom {
-  position: absolute;
-  inset: -14px;
-  border-radius: 38px;
-  background: conic-gradient(from 0deg, #ff007a, #7928ca, #00dfd8, #ff007a);
-  filter: blur(46px);
-  opacity: 0;
-  transform: scale(0.94);
-  pointer-events: none;
-  transition:
-    opacity 0.5s cubic-bezier(0.32, 0.72, 0, 1),
-    transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
-  z-index: 0;
-}
-
-.rp-scan-card-shell.is-bloom .rp-scan-bloom {
-  opacity: 0.72;
-  transform: scale(1.02);
-  animation: rp-bloom-spin 4.6s linear infinite;
-}
-
-@keyframes rp-bloom-spin {
-  from {
-    transform: scale(1.02) rotate(0deg);
-  }
-  to {
-    transform: scale(1.02) rotate(360deg);
-  }
-}
-
-.rp-scan-viewfinder {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  max-height: 54svh;
-  border-radius: 26px;
-  background: #1c1c1e;
-  border: 1px solid #2c2c2e;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.rp-vf-corner {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border-color: rgba(255, 255, 255, 0.42);
-  border-style: solid;
-  border-width: 0;
-  z-index: 4;
-  pointer-events: none;
-}
-
-.rp-vf-corner.is-tl {
-  top: 16px;
-  left: 16px;
-  border-top-width: 2px;
-  border-left-width: 2px;
-  border-top-left-radius: 8px;
-}
-.rp-vf-corner.is-tr {
-  top: 16px;
-  right: 16px;
-  border-top-width: 2px;
-  border-right-width: 2px;
-  border-top-right-radius: 8px;
-}
-.rp-vf-corner.is-bl {
-  bottom: 16px;
-  left: 16px;
-  border-bottom-width: 2px;
-  border-left-width: 2px;
-  border-bottom-left-radius: 8px;
-}
-.rp-vf-corner.is-br {
-  bottom: 16px;
-  right: 16px;
-  border-bottom-width: 2px;
-  border-right-width: 2px;
-  border-bottom-right-radius: 8px;
-}
-
-.rp-scan-empty-trigger {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  color: #ffffff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 24px;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.rp-scan-reticle {
-  width: 64px;
-  height: 64px;
-  border-radius: 9999px;
-  background: #2c2c2e;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  margin-bottom: 4px;
-}
-
-.rp-scan-empty-trigger strong {
-  font-size: 17px;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.rp-scan-empty-trigger span {
-  font-size: 13.5px;
-  color: #8e8e93;
-  text-align: center;
-  line-height: 1.45;
-}
-
-.rp-scan-preview {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: #0a0a0c;
-}
-
-.rp-scan-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-/* AI 扫描光束扫过动效 */
-.rp-scan-beam {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 84px;
-  background: linear-gradient(
-    180deg,
-    rgba(0, 223, 216, 0) 0%,
-    rgba(121, 40, 202, 0.24) 52%,
-    rgba(255, 0, 122, 0.48) 94%,
-    #ffffff 100%
-  );
-  z-index: 3;
-  pointer-events: none;
-  animation: rp-scan-sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-@keyframes rp-scan-sweep {
-  0% {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  88% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(460%);
-    opacity: 0;
-  }
-}
-
-.rp-scan-badge {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100% - 32px);
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 9999px;
-  background: rgba(28, 28, 30, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.rp-scan-del {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 5;
-  width: 30px;
-  height: 30px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(28, 28, 30, 0.82);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-/* 多页缩略图条 */
-.rp-scan-strip {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  overflow-x: auto;
-  padding: 4px 2px;
-  scrollbar-width: none;
-}
-
-.rp-scan-strip::-webkit-scrollbar {
-  display: none;
-}
-
-.rp-scan-thumb {
-  position: relative;
+/* ---------- Step 1：纯黑 OLED 相机取景栏（扫描中平滑淡出） ---------- */
+.rp-scan-cam-top {
   flex: none;
-  width: 52px;
-  height: 64px;
-  border-radius: 14px;
-  padding: 0;
-  overflow: hidden;
-  border: 1.5px solid #2c2c2e;
-  background: #1c1c1e;
-  cursor: pointer;
-  transition:
-    border-color 0.18s ease,
-    transform 0.14s ease;
-}
-
-.rp-scan-thumb.is-on {
-  border-color: #ffffff;
-}
-
-.rp-scan-thumb:active {
-  transform: scale(0.94);
-}
-
-.rp-scan-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.rp-scan-thumb span {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.72);
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 600;
-  display: grid;
-  place-items: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.rp-scan-thumb-add {
-  flex: none;
-  width: 52px;
-  height: 64px;
-  border-radius: 14px;
-  border: 1px dashed rgba(255, 255, 255, 0.24);
-  background: #1c1c1e;
-  color: rgba(255, 255, 255, 0.8);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-  transition:
-    background-color 0.16s ease,
-    transform 0.14s ease;
-}
-
-.rp-scan-thumb-add:active {
-  transform: scale(0.94);
-  background: #2c2c2e;
-}
-
-.rp-scan-wait-note {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-  text-align: center;
-  font-size: 13px;
-  color: #8e8e93;
-  line-height: 1.45;
-}
-
-/* ==================== Step 2：静谧黑白结构化解析卡 ==================== */
-.rp-scan-result-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  animation: rp-receipt-in 0.42s cubic-bezier(0.28, 0.84, 0.42, 1) both;
-}
-
-@keyframes rp-receipt-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.rp-scan-receipt {
-  background: #1c1c1e;
-  border: 1px solid #2c2c2e;
-  border-radius: 26px;
-  padding: 22px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.rp-scan-receipt-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-}
-
-.rp-scan-receipt-title {
-  min-width: 0;
-  flex: 1;
-}
-
-.rp-scan-receipt-kicker {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 500;
-  color: #8e8e93;
-  margin-bottom: 4px;
-}
-
-.rp-scan-receipt-title h2 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: #ffffff;
-}
-
-.rp-scan-receipt-total {
-  flex: none;
-  text-align: right;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.rp-scan-receipt-total strong {
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-}
-
-.rp-scan-receipt-total span {
-  margin-top: 4px;
-  font-size: 12px;
-  color: #8e8e93;
-}
-
-.rp-scan-divider {
-  height: 1px;
-  background: #2c2c2e;
-  width: 100%;
-}
-
-.rp-scan-meta {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-}
-
-.rp-scan-meta > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13.5px;
-}
-
-.rp-scan-meta dt {
-  color: #8e8e93;
-}
-
-.rp-scan-meta dd {
-  margin: 0;
-  color: #ffffff;
-  font-weight: 500;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.rp-scan-items {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-}
-
-.rp-scan-items li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13.5px;
-}
-
-.rp-scan-item-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #8e8e93;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rp-scan-item-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ffffff;
-  flex: none;
-}
-
-.rp-scan-item-val {
-  flex: none;
-  color: #ffffff;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Micro Attachment Card */
-.rp-scan-attach {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 20px;
-  background: #1c1c1e;
-  border: 1px solid #2c2c2e;
-}
-
-.rp-scan-attach img {
-  width: 40px;
-  height: 48px;
-  border-radius: 10px;
-  object-fit: cover;
-  flex: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.rp-scan-attach-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.rp-scan-attach-info b {
-  font-size: 14px;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.rp-scan-attach-info span {
-  font-size: 12px;
-  color: #8e8e93;
-}
-
-.rp-scan-attach-ok {
-  width: 26px;
-  height: 26px;
-  border-radius: 9999px;
-  background: #2c2c2e;
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-/* 底部固定高对比操作区 */
-.rp-scan-dock {
-  flex: none;
-  padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 20px);
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, #000000 28%);
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px 8px;
   z-index: 10;
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s ease;
 }
 
-.rp-scan-cam-bar {
-  max-width: 340px;
-  margin: 0 auto;
+.rp-scan-cam-mid {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
 }
 
-.rp-scan-mod {
-  height: 40px;
-  padding: 0 15px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #2c2c2e;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 13.5px;
-  font-weight: 500;
+.rp-scan-cam-mid h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.rp-scan-detect-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rp-scan-detect-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.rp-scan-page.is-scanning .rp-scan-cam-top,
+.rp-scan-page.is-scanning .rp-scan-cam-dock {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+}
+
+.rp-scan-page.is-scanning .rp-scan-cam-dock {
+  transform: translateY(10px);
+}
+
+/* 中央无边框纯黑舞台 + 四角白线取景框 */
+.rp-scan-cam-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 28px 16px;
+  gap: 16px;
+}
+
+.rp-scan-doc-frame {
+  position: relative;
+  width: min(292px, 76vw);
+  aspect-ratio: 9 / 15.2;
+  max-height: 62svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rp-vf-c {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: #ffffff;
+  border-style: solid;
+  border-width: 0;
+  z-index: 6;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.rp-scan-doc-frame.is-active .rp-vf-c {
+  opacity: 0;
+}
+
+.rp-vf-c.is-tl {
+  top: -6px;
+  left: -6px;
+  border-top-width: 2.5px;
+  border-left-width: 2.5px;
+  border-top-left-radius: 7px;
+}
+.rp-vf-c.is-tr {
+  top: -6px;
+  right: -6px;
+  border-top-width: 2.5px;
+  border-right-width: 2.5px;
+  border-top-right-radius: 7px;
+}
+.rp-vf-c.is-bl {
+  bottom: -6px;
+  left: -6px;
+  border-bottom-width: 2.5px;
+  border-left-width: 2.5px;
+  border-bottom-left-radius: 7px;
+}
+.rp-vf-c.is-br {
+  bottom: -6px;
+  right: -6px;
+  border-bottom-width: 2.5px;
+  border-right-width: 2.5px;
+  border-bottom-right-radius: 7px;
+}
+
+.rp-scan-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #0a0a0c;
+}
+
+.rp-scan-paper-guide {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.03) 100%);
+  color: rgba(255, 255, 255, 0.56);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 28px 24px;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
-  transition:
-    transform 0.14s ease,
-    background-color 0.16s ease;
 }
 
-.rp-scan-mod.is-on {
-  background: rgba(255, 255, 255, 0.16);
+.rp-scan-guide-lines {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rp-scan-guide-lines i {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.rp-scan-paper-guide span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.rp-scan-doc-img-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rp-scan-doc-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+}
+
+/* ---------- Step 2：1:1 复刻视频 00:03.0 -> 00:04.0 绚丽虹彩棱镜扫描光带 ---------- */
+.rp-scan-prism-band {
+  position: absolute;
+  left: -18px;
+  right: -18px;
+  top: 0;
+  height: 68px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 0, 122, 0.92) 0%,
+    rgba(121, 40, 202, 0.92) 32%,
+    rgba(0, 223, 216, 0.95) 66%,
+    rgba(255, 196, 0, 0.92) 100%
+  );
+  filter: blur(22px) saturate(160%);
+  mix-blend-mode: screen;
+  z-index: 5;
+  pointer-events: none;
+  animation: rp-prism-sweep 2.1s cubic-bezier(0.42, 0, 0.25, 1) infinite;
+}
+
+@keyframes rp-prism-sweep {
+  0% {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  86% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(420px);
+    opacity: 0;
+  }
+}
+
+/* 手动多页模式浮条 */
+.rp-scan-manual-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rp-scan-mini-add {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #1c1c1e;
   color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
 }
 
-.rp-scan-mod:active {
-  transform: scale(0.94);
+.rp-scan-mini-go {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 0;
+  background: #ffffff;
+  color: #000000;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 底部 iOS 相机快门栏 */
+.rp-scan-cam-dock {
+  flex: none;
+  padding: 10px 28px calc(env(safe-area-inset-bottom, 0px) + 26px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 380px;
+  width: 100%;
+  margin: 0 auto;
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s ease;
+}
+
+.rp-scan-gallery-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.82);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.rp-scan-gallery-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .rp-scan-shutter {
-  width: 72px;
-  height: 72px;
+  width: 68px;
+  height: 68px;
   border-radius: 9999px;
-  border: 3.5px solid #ffffff;
+  border: 3px solid #ffffff;
   background: transparent;
   padding: 4px;
   display: grid;
@@ -2236,7 +1897,322 @@
 }
 
 .rp-scan-shutter:active {
-  transform: scale(0.91);
+  transform: scale(0.9);
+}
+
+.rp-scan-auto-btn {
+  min-width: 52px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.rp-scan-auto-btn.is-on {
+  color: #ffffff;
+}
+
+/* ---------- Step 3：1:1 复刻视频 00:05.0 -> 00:07.5 虹彩外晕绽放 → 静谧黑白解析结果 ---------- */
+.rp-scan-res-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px 8px;
+}
+
+.rp-scan-retake {
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 9999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.13);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    transform 0.14s ease,
+    background-color 0.16s ease;
+}
+
+.rp-scan-retake:active {
+  transform: scale(0.94);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.rp-scan-res-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 18px 20px;
+}
+
+.rp-scan-res-inner {
+  max-width: 420px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rp-scan-res-h1 {
+  margin: 2px 2px 4px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.rp-scan-card-bloom-wrap {
+  position: relative;
+}
+
+/* 1:1 复刻 00:05.0 卡片浮现时的绚丽虹彩光晕，随后优雅淡入纯黑 */
+.rp-scan-res-bloom {
+  position: absolute;
+  inset: -16px;
+  border-radius: 36px;
+  background: conic-gradient(from 180deg, #ff007a 0deg, #7928ca 110deg, #00dfd8 220deg, #ff9f0a 310deg, #ff007a 360deg);
+  filter: blur(44px);
+  opacity: 0.78;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.9s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rp-scan-page.is-settled .rp-scan-res-bloom {
+  opacity: 0;
+}
+
+.rp-scan-receipt {
+  position: relative;
+  z-index: 1;
+  background: #161618;
+  border: 1px solid #262629;
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  animation: rp-rc-in 0.44s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+}
+
+@keyframes rp-rc-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.rp-scan-rc-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.rp-scan-rc-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #242426;
+  color: rgba(255, 255, 255, 0.76);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.rp-scan-rc-hmeta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rp-scan-rc-hmeta strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rp-scan-rc-hmeta span {
+  font-size: 12px;
+  color: #8e8e93;
+}
+
+.rp-scan-rc-two {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rp-scan-rc-two > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rp-scan-rc-two > div.is-r {
+  text-align: right;
+}
+
+.rp-scan-rc-two b {
+  font-size: 13px;
+  font-weight: 500;
+  color: #e5e5ea;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-scan-rc-two small {
+  font-size: 12px;
+  color: #8e8e93;
+}
+
+.rp-scan-rc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rp-scan-rc-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.rp-scan-rc-name {
+  color: #e5e5ea;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rp-scan-rc-val {
+  flex: none;
+  color: #ffffff;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-scan-rc-div {
+  height: 1px;
+  background: #262629;
+}
+
+.rp-scan-rc-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rp-scan-rc-sub > div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #8e8e93;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-scan-rc-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.rp-scan-rc-total span {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.rp-scan-rc-total strong {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-scan-rc-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #6e6e73;
+  padding-top: 2px;
+}
+
+/* Original photo 微附件卡（错峰浮现） */
+.rp-scan-attach {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #161618;
+  border: 1px solid #262629;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.36s ease 0.14s,
+    transform 0.36s cubic-bezier(0.28, 0.84, 0.42, 1) 0.14s;
+}
+
+.rp-scan-page.is-settled .rp-scan-attach {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.rp-scan-attach img {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: none;
+}
+
+.rp-scan-attach-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rp-scan-attach-meta b {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.rp-scan-attach-meta span {
+  font-size: 11.5px;
+  color: #8e8e93;
+}
+
+/* 底部纯白胶囊 CTA（随光晕褪去点亮为纯白，1:1 复刻视频 00:06.0 -> 00:06.5） */
+.rp-scan-res-dock {
+  flex: none;
+  padding: 10px 18px calc(env(safe-area-inset-bottom, 0px) + 20px);
 }
 
 .rp-scan-cta {
@@ -2246,36 +2222,33 @@
   height: 54px;
   border-radius: 9999px;
   border: 0;
-  background: #ffffff;
-  color: #000000;
+  background: #5c5c60;
+  color: #111114;
   font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 650;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
   transition:
-    transform 0.16s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.16s ease;
+    background-color 0.45s ease,
+    transform 0.15s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.rp-scan-cta:active:not(:disabled) {
+.rp-scan-cta.is-lit {
+  background: #ffffff;
+  color: #000000;
+}
+
+.rp-scan-cta:active {
   transform: scale(0.97);
 }
 
-.rp-scan-cta:disabled {
-  opacity: 0.48;
-  cursor: not-allowed;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .rp-scan-bloom,
-  .rp-scan-beam,
-  .rp-scan-result-wrap {
+  .rp-scan-prism-band,
+  .rp-scan-receipt {
     animation: none !important;
   }
 }
