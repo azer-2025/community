@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export const TEXT_SIZES = [14, 16, 18, 20, 22, 26, 30] as const;
 
@@ -157,12 +158,16 @@ export function TextSizeSheet({
   const shownPct = dragPct ?? snappedPct;
   const isDragging = dragPct !== null;
 
-  return (
+  return createPortal(
     <div
       className="mr-ts-mask"
+      data-no-drawer
       onPointerDown={(e) => e.stopPropagation()}
       onPointerMove={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchMove={(e) => e.stopPropagation()}
+      onTouchEnd={(e) => e.stopPropagation()}
     >
       <button
         type="button"
@@ -281,6 +286,7 @@ export function TextSizeSheet({
           完成
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

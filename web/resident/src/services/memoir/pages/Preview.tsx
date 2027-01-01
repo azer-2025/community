@@ -601,10 +601,10 @@ export default function Preview() {
       ref={stageRef}
       className={`mr-stage${chromeOpen ? ' is-chrome-open' : ''}`}
       style={stageStyle}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerDown={tocOpen || textSizeOpen ? undefined : onPointerDown}
+      onPointerMove={tocOpen || textSizeOpen ? undefined : onPointerMove}
+      onPointerUp={tocOpen || textSizeOpen ? undefined : onPointerUp}
+      onPointerCancel={tocOpen || textSizeOpen ? undefined : onPointerUp}
     >
       {/* 底层下一页（翻页或右下角微卷时自然显露） */}
       {pages[underIdx] && underIdx !== topIdx && (
