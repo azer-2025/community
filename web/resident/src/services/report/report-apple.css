@@ -1506,7 +1506,7 @@
 
 /* ==================== 报告解读底部轻量扫描入口（随滚动出现） ==================== */
 .rp-a-foot-scan {
-  padding: 20px 0 8px;
+  padding: 20px 0 calc(96px + env(safe-area-inset-bottom, 0px));
   display: flex;
   justify-content: center;
 }
