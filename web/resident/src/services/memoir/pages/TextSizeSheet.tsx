@@ -5,7 +5,7 @@ export const TEXT_SIZES = [14, 16, 18, 20, 22, 26, 30] as const;
 const FALLBACK_SAMPLE =
   '那年秋天的傍晚，院子里的桂花开得正盛。晚风顺着青砖墙吹过屋檐，灶房里飘出刚出锅的米香。父亲坐在藤椅上慢悠悠地摇着蒲扇，讲起年轻时渡江谋生的旧事，灯影把一家人的笑声拉得很长很长，仿佛时光也在那一刻停住了脚步。';
 
-/** 将正文拆成 2～3 字的短词片段，供字号变化时做 1:1 FLIP 丝滑重排动画 */
+/** 将正文拆成 2～3 字短词，供字号变化时做 1:1 FLIP 位移 + 缩放丝滑重排动画 */
 function tokenizePreview(text: string): string[] {
   const clean = text.replace(/\s+/g, ' ').trim() || FALLBACK_SAMPLE;
   const tokens: string[] = [];
@@ -38,11 +38,8 @@ function nearestIndex(size: number): number {
 
 /**
  * 1:1 复刻 Text Size Preview 悬浮纯白底页弹窗：
- * - 居中大圆角（32px）纯白底页 + 顶部拖拽横条 + 居中标题与章节副标
- * - 实时 FLIP 丝滑重排正文预览（底部柔和白雾渐隐）
- * - 左「正文 XX px」 / 右「章节 · XX 页」实时页数联动读数
- * - 7 档离散刻度滑块（小 A — 黑白进度轨道与刻度线 — 大 A，纯白圆滑块跟手拖拽/点击吸附）
- * - 底部纯黑全宽胶囊「完成」主按钮
+ * - 拖拽滑块完全隔离背景翻页手势，且拖动中仅本地预览、点击「完成」再提交全书重排，保证 60fps 零卡顿；
+ * - 每次字号切换同时执行 FLIP 位置 + 字号比例缩放（translate3d + scale），文字如参考视频般柔滑流淌换行。
  */
 export function TextSizeSheet({
   bookTitle,
@@ -62,6 +59,7 @@ export function TextSizeSheet({
   onClose: () => void;
 }) {
   const [idx, setIdx] = useState(() => nearestIndex(value));
+  const [dragPct, setDragPct] = useState<number | null>(null);
   const currentSize = TEXT_SIZES[idx];
   const tokens = useMemo(() => tokenizePreview(sampleText), [sampleText]);
   const pageCount = useMemo(() => estimatePages(currentSize), [estimatePages, currentSize]);
@@ -69,87 +67,108 @@ export function TextSizeSheet({
   const trackRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
   const tokenRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const prevRectsRef = useRef<Map<number, { left: number; top: number }>>(new Map());
-  const mountedRef = useRef(false);
+  const prevStateRef = useRef<{ size: number; rects: Map<number, { left: number; top: number }> } | null>(null);
+  const rafRef = useRef<number>(0);
+
+  const commitAndClose = () => {
+    onChange(currentSize);
+    onClose();
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onChange(currentSize);
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [currentSize, onChange, onClose]);
 
-  // 1:1 FLIP 文字重排动效：每次切换档位，短词平滑滑移至新换行坐标
+  useEffect(
+    () => () => {
+      window.cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
+  // 1:1 丝滑 FLIP 位移 + 比例缩放重排动效（translate3d + scale，rAF 双帧确保 Safari/WebKit 必触发过渡）
   useLayoutEffect(() => {
-    void currentSize;
+    window.cancelAnimationFrame(rafRef.current);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const nextRects = new Map<number, { left: number; top: number }>();
+    const prev = prevStateRef.current;
 
+    const nextRects = new Map<number, { left: number; top: number }>();
     tokenRefs.current.forEach((el, i) => {
       if (!el) return;
-      // 先清除旧 transform 拿到准确目标布局位置
       el.style.transition = 'none';
       el.style.transform = '';
       const r = el.getBoundingClientRect();
       nextRects.set(i, { left: r.left, top: r.top });
     });
 
-    if (mountedRef.current && !reduced && prevRectsRef.current.size > 0) {
-      const moved: HTMLSpanElement[] = [];
+    if (prev && !reduced && prev.size !== currentSize && prev.rects.size > 0) {
+      const scaleRatio = prev.size / currentSize;
+      const animated: HTMLSpanElement[] = [];
+
       tokenRefs.current.forEach((el, i) => {
         if (!el) return;
-        const prev = prevRectsRef.current.get(i);
-        const next = nextRects.get(i);
-        if (!prev || !next) return;
-        const dx = prev.left - next.left;
-        const dy = prev.top - next.top;
-        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-          el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-          moved.push(el);
-        }
+        const p = prev.rects.get(i);
+        const n = nextRects.get(i);
+        if (!p || !n) return;
+        const dx = p.left - n.left;
+        const dy = p.top - n.top;
+        el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scaleRatio.toFixed(4)})`;
+        animated.push(el);
       });
 
-      if (moved.length > 0) {
-        // 触发一次回流，再以苹果弹簧曲线滑向新位置
-        void moved[0].getBoundingClientRect();
-        for (const el of moved) {
-          el.style.transition = 'transform 0.34s cubic-bezier(0.28, 0.84, 0.42, 1)';
-          el.style.transform = 'translate3d(0, 0, 0)';
-        }
+      if (animated.length > 0) {
+        // 强制应用起始帧后在下一帧启动平滑过渡，彻底避免 WebKit 合并丢帧
+        void animated[0].getBoundingClientRect();
+        rafRef.current = window.requestAnimationFrame(() => {
+          for (const el of animated) {
+            el.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)';
+            el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+          }
+        });
       }
     }
 
-    prevRectsRef.current = nextRects;
-    mountedRef.current = true;
+    prevStateRef.current = { size: currentSize, rects: nextRects };
   }, [currentSize]);
 
   const applyIdx = (nextIdx: number) => {
     const clamped = Math.max(0, Math.min(TEXT_SIZES.length - 1, nextIdx));
-    if (clamped !== idx) {
-      setIdx(clamped);
-      onChange(TEXT_SIZES[clamped]);
-    }
+    if (clamped !== idx) setIdx(clamped);
   };
 
-  const pickFromClientX = (clientX: number) => {
+  const updateFromClientX = (clientX: number, followThumb: boolean) => {
     const el = trackRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    if (followThumb) setDragPct(ratio * 100);
     const nextIdx = Math.round(ratio * (TEXT_SIZES.length - 1));
     applyIdx(nextIdx);
   };
 
-  const pct = (idx / (TEXT_SIZES.length - 1)) * 100;
+  const snappedPct = (idx / (TEXT_SIZES.length - 1)) * 100;
+  const shownPct = dragPct ?? snappedPct;
+  const isDragging = dragPct !== null;
 
   return (
-    <div className="mr-ts-mask">
+    <div
+      className="mr-ts-mask"
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerMove={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+    >
       <button
         type="button"
         aria-label="关闭字体大小设置"
         style={{ position: 'absolute', inset: 0, border: 0, background: 'transparent', padding: 0 }}
-        onClick={onClose}
+        onClick={commitAndClose}
       />
       <div
         className="mr-ts-sheet"
@@ -195,7 +214,7 @@ export function TextSizeSheet({
           </span>
         </div>
 
-        {/* 7 档离散刻度滑块 */}
+        {/* 7 档离散刻度滑块（跟手平滑拖动 + 松手吸附刻度） */}
         <div className="mr-ts-slider-row">
           <button type="button" className="mr-ts-a is-sm" aria-label="减小字号" onClick={() => applyIdx(idx - 1)}>
             A
@@ -203,7 +222,7 @@ export function TextSizeSheet({
 
           <div
             ref={trackRef}
-            className="mr-ts-track-wrap"
+            className={`mr-ts-track-wrap${isDragging ? ' is-dragging' : ''}`}
             role="slider"
             tabIndex={0}
             aria-label="调整正文字号"
@@ -212,19 +231,25 @@ export function TextSizeSheet({
             aria-valuenow={currentSize}
             aria-valuetext={`${currentSize} 像素`}
             onPointerDown={(e) => {
+              e.stopPropagation();
               draggingRef.current = true;
               e.currentTarget.setPointerCapture(e.pointerId);
-              pickFromClientX(e.clientX);
+              updateFromClientX(e.clientX, true);
             }}
             onPointerMove={(e) => {
               if (!draggingRef.current) return;
-              pickFromClientX(e.clientX);
+              e.stopPropagation();
+              updateFromClientX(e.clientX, true);
             }}
-            onPointerUp={() => {
+            onPointerUp={(e) => {
+              e.stopPropagation();
               draggingRef.current = false;
+              setDragPct(null);
             }}
-            onPointerCancel={() => {
+            onPointerCancel={(e) => {
+              e.stopPropagation();
               draggingRef.current = false;
+              setDragPct(null);
             }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
@@ -237,13 +262,13 @@ export function TextSizeSheet({
             }}
           >
             <div className="mr-ts-track-bg" />
-            <div className="mr-ts-track-fill" style={{ width: `${pct}%` }} />
+            <div className="mr-ts-track-fill" style={{ width: `${shownPct}%` }} />
             <div className="mr-ts-ticks" aria-hidden="true">
               {TEXT_SIZES.map((s, i) => (
                 <span key={s} className={`mr-ts-tick${i <= idx ? ' is-on' : ''}`} />
               ))}
             </div>
-            <div className="mr-ts-thumb" style={{ left: `${pct}%` }} aria-hidden="true" />
+            <div className="mr-ts-thumb" style={{ left: `${shownPct}%` }} aria-hidden="true" />
           </div>
 
           <button type="button" className="mr-ts-a is-lg" aria-label="增大字号" onClick={() => applyIdx(idx + 1)}>
@@ -252,7 +277,7 @@ export function TextSizeSheet({
         </div>
 
         {/* 底部纯黑全宽胶囊主按钮 */}
-        <button type="button" className="mr-ts-done" onClick={onClose}>
+        <button type="button" className="mr-ts-done" onClick={commitAndClose}>
           完成
         </button>
       </div>

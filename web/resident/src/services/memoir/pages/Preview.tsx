@@ -401,8 +401,11 @@ export default function Preview() {
   );
 
   const onPointerDown = (e: RPointerEvent) => {
-    if (tocOpen) return;
-    if ((e.target as HTMLElement | null)?.closest('button, a, .mr-chrome-top, .mr-chrome-bot, .mr-toc-mask')) return;
+    if (tocOpen || textSizeOpen) return;
+    if (
+      (e.target as HTMLElement | null)?.closest('button, a, .mr-chrome-top, .mr-chrome-bot, .mr-toc-mask, .mr-ts-mask')
+    )
+      return;
     cancelAnimationFrame(animRef.current);
     dragRef.current = {
       startX: e.clientX,
@@ -709,6 +712,8 @@ export default function Preview() {
             className="mr-pill-btn"
             onClick={(e) => {
               e.stopPropagation();
+              dragRef.current = null;
+              setCurl(null);
               setTextSizeOpen(true);
               setChromeOpen(false);
             }}

@@ -620,6 +620,7 @@
 
 .mr-ts-tok {
   display: inline-block;
+  transform-origin: left top;
   will-change: transform;
 }
 
@@ -732,6 +733,15 @@
     0 0 0 0.5px rgba(0, 0, 0, 0.06);
   pointer-events: none;
   transition: left 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.mr-ts-track-wrap.is-dragging .mr-ts-track-fill,
+.mr-ts-track-wrap.is-dragging .mr-ts-thumb {
+  transition: none;
+}
+
+.mr-ts-track-wrap.is-dragging .mr-ts-thumb {
+  transform: translate(-50%, -50%) scale(1.08);
 }
 
 .mr-ts-done {
