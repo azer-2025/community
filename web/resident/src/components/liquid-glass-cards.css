@@ -151,7 +151,7 @@
     .sb-kv-card
   ):not(.dr-card):not(.kd-card):not(.mc-card):not(.sr-wheel-card):not(.sr-env-card):not(.sr-pc-card):not(
     .sr-strip-card
-  ):not([class^='rc-']):not([class^='gn-']):not([class^='gnl-']):not([class^='ha-']) {
+  ):not(.is-sheet):not([class^='rc-']):not([class^='gn-']):not([class^='gnl-']):not([class^='ha-']) {
   border-radius: var(--lg-card-radius);
   border: 1px solid transparent;
   background:
@@ -293,9 +293,9 @@ body
     .jb-sheet,
     .fa-sheet,
     .fa-maple-sheet,
-    [class$='-sheet']:not(.fpb-compose-sheet):not(.mc-sheet-base):not(.mc-sheet-peel):not(.is-blue):not(.is-orange):not(
-      [class^='rc-']
-    )
+    [class$='-sheet']:not(.bd-login-sheet):not(.fpb-compose-sheet):not(.mc-sheet-base):not(.mc-sheet-peel):not(
+      .is-blue
+    ):not(.is-orange):not([class^='rc-'])
   ) {
   border-radius: var(--lg-sheet-radius);
   border: 1px solid transparent;

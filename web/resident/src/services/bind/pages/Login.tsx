@@ -422,90 +422,162 @@ export default function Login() {
                     </div>
                   )}
 
-                  {(screen === 'reset_password' || (screen === 'auth' && tab === 'sms')) && (
-                    <div className="bd-apple-field bd-pane-in" key={`code-${screen}-${tab}`}>
-                      <label className="bd-apple-label" htmlFor="bd-code">
-                        短信验证码
-                      </label>
-                      <div className="bd-apple-input-box">
-                        <input
-                          id="bd-code"
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          maxLength={6}
-                          placeholder="6 位数字验证码"
-                          value={code}
-                          disabled={busy}
-                          onChange={(e) => {
-                            setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
-                            setError('');
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="bd-apple-codebtn"
-                          disabled={sending || cooldown > 0 || !phoneValid}
-                          onClick={() => void handleSendCode()}
-                        >
-                          {sending ? '发送中…' : cooldown > 0 ? `${cooldown}s` : '获取验证码'}
-                        </button>
-                      </div>
-                      {devCode && (
-                        <p className="bd-apple-devhint">
-                          本地测试验证码：<b>{devCode}</b>
-                        </p>
+                  {screen === 'auth' ? (
+                    <div className="bd-auth-switch-slot">
+                      {tab === 'sms' ? (
+                        <div className="bd-apple-field bd-tab-fade" key="auth-sms">
+                          <div className="bd-apple-label-row">
+                            <label className="bd-apple-label" htmlFor="bd-code">
+                              短信验证码
+                            </label>
+                          </div>
+                          <div className="bd-apple-input-box">
+                            <input
+                              id="bd-code"
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              maxLength={6}
+                              placeholder="6 位数字验证码"
+                              value={code}
+                              disabled={busy}
+                              onChange={(e) => {
+                                setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                                setError('');
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="bd-apple-codebtn"
+                              disabled={sending || cooldown > 0 || !phoneValid}
+                              onClick={() => void handleSendCode()}
+                            >
+                              {sending ? '发送中…' : cooldown > 0 ? `${cooldown}s` : '获取验证码'}
+                            </button>
+                          </div>
+                          {devCode && (
+                            <p className="bd-apple-devhint">
+                              本地测试验证码：<b>{devCode}</b>
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="bd-apple-field bd-tab-fade" key="auth-password">
+                          <div className="bd-apple-label-row">
+                            <label className="bd-apple-label" htmlFor="bd-pw">
+                              密码
+                            </label>
+                            <button
+                              type="button"
+                              className="bd-apple-forgot"
+                              onClick={() => {
+                                setScreen('reset_password');
+                                setCode('');
+                                setPassword('');
+                                setError('');
+                              }}
+                            >
+                              忘记密码？
+                            </button>
+                          </div>
+                          <div className="bd-apple-input-box">
+                            <input
+                              id="bd-pw"
+                              type={showPw ? 'text' : 'password'}
+                              autoComplete="current-password"
+                              maxLength={20}
+                              placeholder="请输入登录密码"
+                              value={password}
+                              disabled={busy}
+                              onChange={(e) => {
+                                setPassword(e.target.value);
+                                setError('');
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="bd-apple-eye"
+                              aria-label={showPw ? '隐藏密码' : '显示密码'}
+                              onClick={() => setShowPw((v) => !v)}
+                            >
+                              {showPw ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
+                            </button>
+                          </div>
+                        </div>
                       )}
                     </div>
-                  )}
+                  ) : (
+                    <>
+                      {screen === 'reset_password' && (
+                        <div className="bd-apple-field bd-pane-in" key="code-reset">
+                          <div className="bd-apple-label-row">
+                            <label className="bd-apple-label" htmlFor="bd-code">
+                              短信验证码
+                            </label>
+                          </div>
+                          <div className="bd-apple-input-box">
+                            <input
+                              id="bd-code"
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              maxLength={6}
+                              placeholder="6 位数字验证码"
+                              value={code}
+                              disabled={busy}
+                              onChange={(e) => {
+                                setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                                setError('');
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="bd-apple-codebtn"
+                              disabled={sending || cooldown > 0 || !phoneValid}
+                              onClick={() => void handleSendCode()}
+                            >
+                              {sending ? '发送中…' : cooldown > 0 ? `${cooldown}s` : '获取验证码'}
+                            </button>
+                          </div>
+                          {devCode && (
+                            <p className="bd-apple-devhint">
+                              本地测试验证码：<b>{devCode}</b>
+                            </p>
+                          )}
+                        </div>
+                      )}
 
-                  {(screen === 'set_password' ||
-                    screen === 'reset_password' ||
-                    (screen === 'auth' && tab === 'password')) && (
-                    <div className="bd-apple-field bd-pane-in" key={`pw-${screen}-${tab}`}>
-                      <div className="bd-apple-label-row">
-                        <label className="bd-apple-label" htmlFor="bd-pw">
-                          {screen === 'reset_password' ? '新密码' : screen === 'set_password' ? '登录密码' : '密码'}
-                        </label>
-                        {screen === 'auth' && tab === 'password' && (
-                          <button
-                            type="button"
-                            className="bd-apple-forgot"
-                            onClick={() => {
-                              setScreen('reset_password');
-                              setCode('');
-                              setPassword('');
+                      <div className="bd-apple-field bd-pane-in" key={`pw-${screen}`}>
+                        <div className="bd-apple-label-row">
+                          <label className="bd-apple-label" htmlFor="bd-pw">
+                            {screen === 'reset_password' ? '新密码' : '登录密码'}
+                          </label>
+                        </div>
+                        <div className="bd-apple-input-box">
+                          <input
+                            id="bd-pw"
+                            type={showPw ? 'text' : 'password'}
+                            autoComplete="new-password"
+                            maxLength={20}
+                            placeholder="请设置 6～20 位密码"
+                            value={password}
+                            disabled={busy}
+                            onChange={(e) => {
+                              setPassword(e.target.value);
                               setError('');
                             }}
+                          />
+                          <button
+                            type="button"
+                            className="bd-apple-eye"
+                            aria-label={showPw ? '隐藏密码' : '显示密码'}
+                            onClick={() => setShowPw((v) => !v)}
                           >
-                            忘记密码？
+                            {showPw ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
                           </button>
-                        )}
+                        </div>
                       </div>
-                      <div className="bd-apple-input-box">
-                        <input
-                          id="bd-pw"
-                          type={showPw ? 'text' : 'password'}
-                          autoComplete={screen === 'auth' ? 'current-password' : 'new-password'}
-                          maxLength={20}
-                          placeholder={screen === 'auth' ? '请输入登录密码' : '请设置 6～20 位密码'}
-                          value={password}
-                          disabled={busy}
-                          onChange={(e) => {
-                            setPassword(e.target.value);
-                            setError('');
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="bd-apple-eye"
-                          aria-label={showPw ? '隐藏密码' : '显示密码'}
-                          onClick={() => setShowPw((v) => !v)}
-                        >
-                          {showPw ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
-                        </button>
-                      </div>
-                    </div>
+                    </>
                   )}
 
                   {screen === 'set_password' && (
