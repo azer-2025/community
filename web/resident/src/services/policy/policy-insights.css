@@ -43,7 +43,7 @@
 }
 
 .po-ins-scroll {
-  padding: 4px 16px calc(44px + var(--safe-b, 0px)) !important;
+  padding: 10px 16px calc(44px + var(--safe-b, 0px)) !important;
   background: transparent;
   display: flex;
   flex-direction: column;

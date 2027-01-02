@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, ClipboardList, RefreshCw, ShieldCheck, Spark
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppleChipGroup, ErrorState, Sk, Skeleton, useLoad } from '../../../components';
-import { BillsGlassMenu, type BillsMenuItem } from '../../bills/BillsUi';
+import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
 import { BASE, type Brief, getAll, getRecommend } from '../api';
 import { PolicyCard, rise } from '../parts';
 import '../policy-insights.css';
@@ -197,21 +197,10 @@ export default function Home({ title = '政务大厅' }: { title?: string }) {
 
   return (
     <div className="r-page bl-page po-page po-ins-page">
-      {/* 极简苹果顶栏 */}
-      <header className="po-ins-top">
-        <button type="button" className="po-ins-circle" aria-label="返回" onClick={() => navigate(-1)}>
-          <ChevronLeft size={20} strokeWidth={2.2} />
-        </button>
-        <BillsGlassMenu items={menuItems} />
-      </header>
+      {/* 统一纯白毛玻璃居中顶栏（与生活记账 / 健康档案一致） */}
+      <BillsHeader title={title} right={<BillsGlassMenu items={menuItems} />} />
 
       <div className="r-scroll po-ins-scroll">
-        {/* 大标题 + 政策手册副标 */}
-        <div className="po-ins-hero-head">
-          <h1 className="po-ins-h1">{title}</h1>
-          <p className="po-ins-eyebrow">政策手册</p>
-        </div>
-
         {/* 1:1 复刻双并排渐变大卡（左蓝：可领补贴 · 右橙：待补信息） */}
         <section className="po-pb-grid" aria-label="政策手册卡片">
           <button
