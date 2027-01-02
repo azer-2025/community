@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, api, tokenStore } from '../../../api/client';
 import { AppleChipGroup, Button, useToast } from '../../../components';
 import { useAppLanguage } from '../../../i18n';
+import { ApplePhoneInput } from '../ApplePhoneInput';
 import { loginResident, loginWithPassword, resetResidentPassword, sendCode, setResidentPassword } from '../api';
 import { authQuery, BIND_PATH, familyQuery, loginDestination, safeNext } from '../flow';
 import { LOGIN_SENT_KEY } from './CodeField';
@@ -388,26 +389,16 @@ export default function Login() {
                 <label className="bd-apple-label" htmlFor="bd-phone">
                   手机号
                 </label>
-                <div className="bd-apple-input-box">
-                  <span className="bd-apple-prefix">
-                    <Smartphone size={16} strokeWidth={1.9} aria-hidden="true" />
-                    +86
-                  </span>
-                  <input
-                    id="bd-phone"
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel"
-                    maxLength={11}
-                    placeholder="请输入 11 位手机号"
-                    value={phone}
-                    disabled={busy}
-                    onChange={(e) => {
-                      setPhone(e.target.value.replace(/\D/g, '').slice(0, 11));
-                      setError('');
-                    }}
-                  />
-                </div>
+                <ApplePhoneInput
+                  id="bd-phone"
+                  value={phone}
+                  disabled={busy}
+                  placeholder="请输入手机号"
+                  onChange={(digits) => {
+                    setPhone(digits);
+                    setError('');
+                  }}
+                />
               </div>
             )}
 
