@@ -62,6 +62,9 @@ export function Who({
   if (people.length < 2) return null;
 
   const active = people.find((p) => (p.me ? current === undefined : current === p.id)) ?? people[0];
+  const MAX_STACK = 3;
+  const visibleStack = [active, ...people.filter((p) => p.id !== active.id)].slice(0, MAX_STACK);
+  const extraCount = Math.max(0, people.length - MAX_STACK);
   const pick = (p: Person) => {
     setOpen(false);
     navigate(p.me ? path : `${path}?p=${p.id}`, { replace: true });
@@ -93,7 +96,7 @@ export function Who({
           onClick={() => setOpen((v) => !v)}
         >
           <span className="cr-who-stack" aria-hidden="true">
-            {people.map((p, idx) => {
+            {visibleStack.map((p, idx) => {
               const on = p.id === active.id;
               const tone = pastelOf(p.name);
               return (
@@ -103,13 +106,14 @@ export function Who({
                   style={{
                     background: tone.bg,
                     color: tone.fg,
-                    zIndex: on ? people.length + 2 : people.length - idx,
+                    zIndex: on ? MAX_STACK + 2 : MAX_STACK - idx,
                   }}
                 >
                   {Array.from(p.name)[0] || '我'}
                 </span>
               );
             })}
+            {extraCount > 0 && <span className="cr-who-dot is-more">+{extraCount}</span>}
           </span>
           <span className="cr-who-cur">{active.me ? '我' : active.name}</span>
           <span className="cr-who-toggle" aria-hidden="true">
