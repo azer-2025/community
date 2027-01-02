@@ -1,17 +1,5 @@
-import {
-  Briefcase,
-  Check,
-  Clock,
-  FileText,
-  LockKeyhole,
-  Pause,
-  PenLine,
-  Play,
-  Plus,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Briefcase, Clock, FileText, LockKeyhole, Pause, PenLine, Play, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppleChipGroup, useToast } from '../../../components';
 import { AppleClockTimePicker } from '../../../components/AppleClockTimePicker';
@@ -73,11 +61,25 @@ export default function WorkSchedule() {
     saveWorkTasks(next);
   };
 
+  // FLIP 丝滑重排：勾选/取消完成或删除时，卡片按 Apple 弹簧曲线平滑滑到新位置
+  const cardNodesRef = useRef<Map<string, HTMLElement>>(new Map());
+  const prevTopsRef = useRef<Map<string, number>>(new Map());
+
+  const snapshotPositions = () => {
+    const map = new Map<string, number>();
+    for (const [id, el] of cardNodesRef.current.entries()) {
+      map.set(id, el.getBoundingClientRect().top);
+    }
+    prevTopsRef.current = map;
+  };
+
   const toggleDone = (id: string) => {
+    snapshotPositions();
     updateTasks(tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
   };
 
   const removeTask = (id: string) => {
+    snapshotPositions();
     updateTasks(tasks.filter((t) => t.id !== id));
     toast('已删除该条个人待办');
   };
@@ -105,6 +107,52 @@ export default function WorkSchedule() {
     const list = tab === 'open' ? tasks.filter((t) => !t.done) : tab === 'done' ? tasks.filter((t) => t.done) : tasks;
     return [...list].sort((a, b) => Number(a.done) - Number(b.done) || a.time.localeCompare(b.time));
   }, [tasks, tab]);
+
+  useLayoutEffect(() => {
+    const prev = prevTopsRef.current;
+    if (prev.size === 0) return;
+    prevTopsRef.current = new Map();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const moving: Array<{ el: HTMLElement; dy: number }> = [];
+    for (const item of shown) {
+      const el = cardNodesRef.current.get(item.id);
+      const oldTop = prev.get(item.id);
+      if (!el || oldTop === undefined) continue;
+      const newTop = el.getBoundingClientRect().top;
+      const dy = oldTop - newTop;
+      if (Math.abs(dy) > 0.5) {
+        moving.push({ el, dy });
+      }
+    }
+    if (moving.length === 0) return;
+
+    for (const { el, dy } of moving) {
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(0, ${dy}px, 0)`;
+    }
+    // 强制一次 reflow，保证初始倒置位生效
+    void moving[0].el.offsetHeight;
+
+    const rafId = window.requestAnimationFrame(() => {
+      for (const { el } of moving) {
+        el.style.transition = 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease';
+        el.style.transform = 'translate3d(0, 0, 0)';
+      }
+    });
+
+    const timer = window.setTimeout(() => {
+      for (const { el } of moving) {
+        el.style.transition = '';
+        el.style.transform = '';
+      }
+    }, 460);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
+    };
+  }, [shown]);
 
   const openCount = tasks.filter((t) => !t.done).length;
   const doneCount = tasks.length - openCount;
@@ -217,7 +265,14 @@ export default function WorkSchedule() {
         {/* 任务列表 */}
         <div className="wk-task-list">
           {shown.map((t) => (
-            <article key={t.id} className={`wk-task-card${t.done ? ' is-done' : ''}`}>
+            <article
+              key={t.id}
+              ref={(node) => {
+                if (node) cardNodesRef.current.set(t.id, node);
+                else cardNodesRef.current.delete(t.id);
+              }}
+              className={`wk-task-card${t.done ? ' is-done' : ''}`}
+            >
               <button
                 type="button"
                 className={`wk-orb${t.done ? ' is-on' : ''}`}
@@ -225,7 +280,17 @@ export default function WorkSchedule() {
                 aria-label={t.done ? '取消完成' : '标记完成'}
                 onClick={() => toggleDone(t.id)}
               >
-                {t.done && <Check size={14} strokeWidth={2.8} />}
+                <svg className="wk-orb-svg" viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    className="wk-orb-path"
+                    d="M3.8 8.3 L6.7 11.2 L12.4 5.1"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </button>
               <div className="wk-task-body">
                 <div className="wk-task-title">{t.title}</div>
