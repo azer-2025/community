@@ -1,4 +1,4 @@
-import { Camera, ChevronRight, Filter, ImagePlus, RefreshCw, ScanLine } from 'lucide-react';
+import { Camera, ChevronRight, Filter, ImagePlus, Layers, List, RefreshCw, ScanLine } from 'lucide-react';
 import { type CSSProperties, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -15,6 +15,7 @@ import {
 import { BillsGlassMenu, BillsHeader, type BillsMenuItem } from '../../bills/BillsUi';
 import { BASE, dayText, getPeople, getReports, type Person, type ReportBrief } from '../api';
 import { usePatient } from '../patient';
+import { ReportBookShelf } from '../ReportBookShelf';
 
 function monthKey(iso: string | null): string {
   if (!iso || iso.length < 7) return '未知日期';
@@ -59,6 +60,7 @@ export default function Home() {
   const { id, qs } = usePatient();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<'all' | 'bad'>('all');
+  const [viewMode, setViewMode] = useState<'shelf' | 'timeline'>('shelf');
   const [paneDir, setPaneDir] = useState<'none' | 'fwd' | 'back'>('none');
 
   const [people] = useLoad(getPeople, []);
@@ -95,6 +97,12 @@ export default function Home() {
       label: '从相册选报告',
       icon: <ImagePlus size={17} strokeWidth={2} />,
       onClick: () => navigate(`${BASE}/new${albumQs}`),
+    },
+    {
+      key: 'view',
+      label: viewMode === 'shelf' ? '切换为时间线列表' : '切换为 3D 报告书架',
+      icon: viewMode === 'shelf' ? <List size={17} strokeWidth={2} /> : <Layers size={17} strokeWidth={2} />,
+      onClick: () => setViewMode((v) => (v === 'shelf' ? 'timeline' : 'shelf')),
     },
     {
       key: 'filter',
@@ -243,6 +251,13 @@ export default function Home() {
                 <p>没有标出异常的报告</p>
                 <small>点击「全部」可查看所有历史解读</small>
               </Empty>
+            ) : viewMode === 'shelf' ? (
+              <div
+                key={`${data.person.id}-${filter}-shelf`}
+                className={`rp-a-pane${paneDir === 'fwd' ? ' is-fwd' : paneDir === 'back' ? ' is-back' : ''}`}
+              >
+                <ReportBookShelf reports={visible} onOpenReport={(r) => navigate(`${BASE}/r/${r.id}${qs}`)} />
+              </div>
             ) : (
               <div
                 key={`${data.person.id}-${filter}`}
