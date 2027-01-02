@@ -1,3 +1,4 @@
+import { CalendarPlus, Check, ChevronDown, History, Sparkles } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, useToast } from '../../components';
@@ -45,151 +46,175 @@ export function ReportFollowUp({ report }: { report: Report }) {
   };
 
   return (
-    <section className="r-card rp-fu-card">
+    <section className={`r-card rp-fu-card${ready ? ' is-open' : ''}`}>
       <h3>核对原件与后续</h3>
       <p className="rp-fu-desc">
         AI 可能把数值、单位或参考范围读错。上传照片识别后会删除，请打开您手上的原件核对；就诊时带原件。
       </p>
-      <label className="rp-fu-check">
-        <input type="checkbox" checked={ready} onChange={(event) => setReady(event.target.checked)} />
-        <span>已核对指标名称、数值、单位和参考范围</span>
-      </label>
-      {ready && (
-        <div className="rp-fu-body rp-a-in">
-          <p className="rp-fu-desc">
-            如果已和医护人员约好复查日期，可以下载一份不含报告内容的日历待办。本页不代约、不发送通知。
-          </p>
-          <div className="rp-fu-field">
-            <span>复查日期</span>
-            <AppleDatePicker
-              min={localToday}
-              value={day}
-              onChange={setDay}
-              placeholder="选择复查日期"
-              ariaLabel="复查日期"
-            />
-          </div>
-          <Button kind="ghost" block disabled={!validCalendarDay(day) || day < localToday} onClick={download}>
-            下载日历待办
-          </Button>
-          <Button
-            kind="ghost"
-            block
-            disabled={!validCalendarDay(day) || day < localToday}
-            onClick={() =>
-              sendToFamilyPlan(navigate, {
-                title: `${report.title} · 复查`,
-                planOn: day,
-                content:
-                  report.rechecks.length > 0
-                    ? `建议复查：${report.rechecks.map((c) => `${c.item}（${c.department}）`).join('、')}。请携带纸质原件。`
-                    : `预约复查「${report.title}」，请携带纸质原件。`,
-                source: { kind: 'link', label: '报告解读', to: `/s/report/r/${report.id}` },
-              })
-            }
-          >
-            同步到家庭规划
-          </Button>
-          {report.report_date && (
-            <Button
-              kind="ghost"
-              block
-              loading={doing && !candidates}
-              onClick={() =>
-                void load(async () => {
-                  const history = await getReports(report.resident_id);
-                  setCandidates(
-                    history.person.id === report.resident_id ? previousReports(report, history.reports) : [],
-                  );
-                })
-              }
-            >
-              查看可对比的旧报告
-            </Button>
-          )}
-          {candidates?.length === 0 && (
-            <p className="rp-fu-desc" role="status">
-              没有同一人、同类型且日期更早的报告。
+      <button
+        type="button"
+        className={`rp-fu-toggle${ready ? ' is-on' : ''}`}
+        aria-expanded={ready}
+        onClick={() => setReady((v) => !v)}
+      >
+        <span className="rp-fu-tick" aria-hidden="true">
+          <Check size={13} strokeWidth={3.1} />
+        </span>
+        <span className="rp-fu-toggle-tx">已核对指标名称、数值、单位和参考范围</span>
+        <ChevronDown size={16} strokeWidth={2.2} className="rp-fu-chev" aria-hidden="true" />
+      </button>
+
+      <div className={`rp-fu-collapse${ready ? ' is-open' : ''}`} aria-hidden={!ready}>
+        <div className="rp-fu-collapse-in">
+          <div className="rp-fu-body">
+            <p className="rp-fu-desc">
+              如果已和医护人员约好复查日期，可以下载一份不含报告内容的日历待办。本页不代约、不发送通知。
             </p>
-          )}
-          {!!candidates?.length && (
-            <>
-              <div className="rp-fu-field">
-                <span>选择旧报告</span>
-                <AppleSelect
-                  disabled={doing}
-                  value={selected}
-                  ariaLabel="选择旧报告"
-                  onChange={(next) => {
-                    setEarlier(undefined);
-                    setSelected(next);
-                  }}
-                  options={[
-                    { value: '', label: '请选择' },
-                    ...candidates.map((item) => ({
-                      value: String(item.id),
-                      label: `${dayText(item.report_date)} · ${item.title}`,
-                    })),
-                  ]}
-                />
-              </div>
-              <Button
-                block
-                disabled={!selected}
-                loading={doing && !!candidates}
+            <div className="rp-fu-field">
+              <span>复查日期</span>
+              <AppleDatePicker
+                min={localToday}
+                value={day}
+                onChange={setDay}
+                placeholder="选择复查日期"
+                ariaLabel="复查日期"
+              />
+            </div>
+            <div className="rp-fu-act-row">
+              <button
+                type="button"
+                className="rp-fu-pill-btn"
+                disabled={!validCalendarDay(day) || day < localToday}
+                tabIndex={ready ? 0 : -1}
+                onClick={download}
+              >
+                <CalendarPlus size={15} strokeWidth={2.1} aria-hidden="true" />
+                <span>下载日历待办</span>
+              </button>
+              <button
+                type="button"
+                className="rp-fu-pill-btn is-dark"
+                disabled={!validCalendarDay(day) || day < localToday}
+                tabIndex={ready ? 0 : -1}
                 onClick={() =>
-                  void load(async () => {
-                    const previous = await getReport(Number(selected));
-                    if (previous.resident_id !== report.resident_id || !previousReports(report, [previous]).length) {
-                      throw new Error('只能查看同一人的较早同类型报告');
-                    }
-                    setEarlier(previous);
+                  sendToFamilyPlan(navigate, {
+                    title: `${report.title} · 复查`,
+                    planOn: day,
+                    content:
+                      report.rechecks.length > 0
+                        ? `建议复查：${report.rechecks.map((c) => `${c.item}（${c.department}）`).join('、')}。请携带纸质原件。`
+                        : `预约复查「${report.title}」，请携带纸质原件。`,
+                    source: { kind: 'link', label: '报告解读', to: `/s/report/r/${report.id}` },
                   })
                 }
               >
-                并排查看原始数值
-              </Button>
-            </>
-          )}
-          {earlier && (
-            <>
-              <p className="rp-fu-desc">
-                仅列两份报告中名称和单位一致、且各自只出现一次的项目。不同医院和检验方法的参考范围可能不同，不代表变好或变差。
+                <Sparkles size={15} strokeWidth={2.1} aria-hidden="true" />
+                <span>同步到家庭规划</span>
+              </button>
+            </div>
+            {report.report_date && (
+              <button
+                type="button"
+                className="rp-fu-pill-btn is-full"
+                disabled={doing && !candidates}
+                tabIndex={ready ? 0 : -1}
+                onClick={() =>
+                  void load(async () => {
+                    const history = await getReports(report.resident_id);
+                    setCandidates(
+                      history.person.id === report.resident_id ? previousReports(report, history.reports) : [],
+                    );
+                  })
+                }
+              >
+                <History size={15} strokeWidth={2.1} aria-hidden="true" />
+                <span>{doing && !candidates ? '正在查找旧报告…' : '查看可对比的旧报告'}</span>
+              </button>
+            )}
+            {candidates?.length === 0 && (
+              <p className="rp-fu-desc" role="status">
+                没有同一人、同类型且日期更早的报告。
               </p>
-              {!comparison.length && (
-                <p className="rp-fu-desc" role="status">
-                  没有可以安全并排展示的项目。
+            )}
+            {!!candidates?.length && (
+              <>
+                <div className="rp-fu-field">
+                  <span>选择旧报告</span>
+                  <AppleSelect
+                    disabled={doing}
+                    value={selected}
+                    ariaLabel="选择旧报告"
+                    onChange={(next) => {
+                      setEarlier(undefined);
+                      setSelected(next);
+                    }}
+                    options={[
+                      { value: '', label: '请选择' },
+                      ...candidates.map((item) => ({
+                        value: String(item.id),
+                        label: `${dayText(item.report_date)} · ${item.title}`,
+                      })),
+                    ]}
+                  />
+                </div>
+                <Button
+                  block
+                  disabled={!selected}
+                  loading={doing && !!candidates}
+                  onClick={() =>
+                    void load(async () => {
+                      const previous = await getReport(Number(selected));
+                      if (previous.resident_id !== report.resident_id || !previousReports(report, [previous]).length) {
+                        throw new Error('只能查看同一人的较早同类型报告');
+                      }
+                      setEarlier(previous);
+                    })
+                  }
+                >
+                  并排查看原始数值
+                </Button>
+              </>
+            )}
+            {earlier && (
+              <>
+                <p className="rp-fu-desc">
+                  仅列两份报告中名称和单位一致、且各自只出现一次的项目。不同医院和检验方法的参考范围可能不同，不代表变好或变差。
                 </p>
-              )}
-              {comparison.length > 0 && (
-                <ul className="rp-fu-cmp">
-                  {comparison.map(({ item, old, key }) => (
-                    <li key={key}>
-                      <div className="rp-fu-cmp-name">{item.name}</div>
-                      <div className="rp-fu-cmp-cols">
-                        <div className="rp-fu-cmp-col is-old">
-                          <span>旧报告</span>
-                          <b>
-                            {old.value} {old.unit}
-                          </b>
-                          <small>参考 {old.range || '未列出'}</small>
+                {!comparison.length && (
+                  <p className="rp-fu-desc" role="status">
+                    没有可以安全并排展示的项目。
+                  </p>
+                )}
+                {comparison.length > 0 && (
+                  <ul className="rp-fu-cmp">
+                    {comparison.map(({ item, old, key }) => (
+                      <li key={key}>
+                        <div className="rp-fu-cmp-name">{item.name}</div>
+                        <div className="rp-fu-cmp-cols">
+                          <div className="rp-fu-cmp-col is-old">
+                            <span>旧报告</span>
+                            <b>
+                              {old.value} {old.unit}
+                            </b>
+                            <small>参考 {old.range || '未列出'}</small>
+                          </div>
+                          <div className="rp-fu-cmp-col">
+                            <span>本次报告</span>
+                            <b>
+                              {item.value} {item.unit}
+                            </b>
+                            <small>参考 {item.range || '未列出'}</small>
+                          </div>
                         </div>
-                        <div className="rp-fu-cmp-col">
-                          <span>本次报告</span>
-                          <b>
-                            {item.value} {item.unit}
-                          </b>
-                          <small>参考 {item.range || '未列出'}</small>
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }
