@@ -1,37 +1,80 @@
 import { ArrowUpRight, ChevronLeft, FileText, Hospital } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import coverBooks from '../community/covers/books.webp';
-import coverCamping from '../community/covers/camping.webp';
-import coverCourtyard from '../community/covers/courtyard.webp';
-import coverGarden from '../community/covers/garden.webp';
-import coverLantern from '../community/covers/lantern.webp';
-import coverReading from '../community/covers/reading.webp';
-import coverSport from '../community/covers/sport.webp';
-import coverSpring from '../community/covers/spring.webp';
 import { dayText, type ReportBrief } from './api';
 import './report-bookshelf.css';
 
-interface BookStyle {
-  img: string;
+interface BookTheme {
+  /** 满幅极简治愈系自然/建筑光影封面（高对比层次，无压扁文字） */
+  coverBg: string;
+  /** 封面叠加柔和自然景深光斑/山海层次 */
+  artClass: string;
   spineBg: string;
   spineInk: string;
   icon: string;
 }
 
-const BOOK_STYLES: BookStyle[] = [
-  { img: coverGarden, spineBg: '#3a4a3f', spineInk: '#f4f7f4', icon: '🌿' },
-  { img: coverCourtyard, spineBg: '#6c523e', spineInk: '#fdf8f3', icon: '🩺' },
-  { img: coverSpring, spineBg: '#375063', spineInk: '#f2f7fb', icon: '🧪' },
-  { img: coverLantern, spineBg: '#5e2c2b', spineInk: '#fff5f4', icon: '🫀' },
-  { img: coverCamping, spineBg: '#323740', spineInk: '#f5f6f8', icon: '🩻' },
-  { img: coverReading, spineBg: '#7a634b', spineInk: '#fcf8f2', icon: '🧬' },
-  { img: coverSport, spineBg: '#2e4954', spineInk: '#f1f8fa', icon: '📋' },
-  { img: coverBooks, spineBg: '#4c3f57', spineInk: '#f8f5fb', icon: '📖' },
+const BOOK_THEMES: BookTheme[] = [
+  {
+    coverBg: 'linear-gradient(165deg, #214e4a 0%, #3d7d74 38%, #9ecbc0 76%, #d9ede6 100%)',
+    artClass: 'is-art-fjord',
+    spineBg: '#2e4a45',
+    spineInk: '#f4faf8',
+    icon: '🌿',
+  },
+  {
+    coverBg: 'linear-gradient(160deg, #1d3557 0%, #457b9d 44%, #a8dadc 82%, #f1faee 100%)',
+    artClass: 'is-art-ocean',
+    spineBg: '#243c56',
+    spineInk: '#f2f7fc',
+    icon: '🩺',
+  },
+  {
+    coverBg: 'linear-gradient(162deg, #5c3a21 0%, #a96e44 42%, #e0b084 78%, #f7e6d4 100%)',
+    artClass: 'is-art-dune',
+    spineBg: '#5e402a',
+    spineInk: '#fdf7f1',
+    icon: '☀️',
+  },
+  {
+    coverBg: 'linear-gradient(165deg, #d8d5ce 0%, #ebe8e1 48%, #c9c4b9 100%)',
+    artClass: 'is-art-linen',
+    spineBg: '#d8d4cc',
+    spineInk: '#2c2a27',
+    icon: '📋',
+  },
+  {
+    coverBg: 'linear-gradient(160deg, #2b2d42 0%, #5c5470 46%, #b9b4c7 84%, #ebe8f2 100%)',
+    artClass: 'is-art-dusk',
+    spineBg: '#323044',
+    spineInk: '#f6f5fa',
+    icon: '🧪',
+  },
+  {
+    coverBg: 'linear-gradient(162deg, #6d2e46 0%, #a26769 44%, #d5b9b2 80%, #f5ebe8 100%)',
+    artClass: 'is-art-sunset',
+    spineBg: '#663244',
+    spineInk: '#fff6f8',
+    icon: '🫀',
+  },
+  {
+    coverBg: 'linear-gradient(165deg, #283618 0%, #606c38 46%, #b5c489 82%, #eef2df 100%)',
+    artClass: 'is-art-moss',
+    spineBg: '#3a4726',
+    spineInk: '#f6f9ef',
+    icon: '🧬',
+  },
+  {
+    coverBg: 'linear-gradient(160deg, #1b263b 0%, #415a77 45%, #778da9 78%, #e0e1dd 100%)',
+    artClass: 'is-art-glacier',
+    spineBg: '#223047',
+    spineInk: '#f2f6fb',
+    icon: '🩻',
+  },
 ];
 
-function styleOf(idx: number): BookStyle {
-  return BOOK_STYLES[idx % BOOK_STYLES.length];
+function themeOf(idx: number): BookTheme {
+  return BOOK_THEMES[idx % BOOK_THEMES.length];
 }
 
 export interface ReportBookShelfProps {
@@ -40,16 +83,18 @@ export interface ReportBookShelfProps {
 }
 
 /**
- * 1:1 复刻 Cubbi 3D 透视书架：
- * - 紧致纵深堆叠（一屏可见 7–8 本精装薄板，绝无多余空白）
- * - 随外层 .r-scroll 滚动实时驱动每本书的 3D 俯仰角（越靠上越贴近书脊、越靠下封面展开越大）与景深缩放
- * - 超薄精装书脊仅放居中精致标题；顶面满幅高质感摄影封面，零压扁小字
- * - 点击任意书脊丝滑翻平展开成 1:1 正方形大封面预览卡（同 Cubbi 00:08）
+ * 1:1 复刻 Cubbi 单视点 3D 透视书架：
+ * - 视点锁定在屏幕中线（地平线）：
+ *   · 上半屏（ny < 0）：从下仰视，书脊在上、底面梯形在下向远方收窄；
+ *   · 屏幕正中（ny ≈ 0）：平视，只露出超薄 17px 水平精装书脊（同视频中 Birthday!）；
+ *   · 下半屏（ny > 0）：从上俯视，顶面梯形在上向远方收窄、书脊在下；
+ * - 上下滚动时每本书跨过中线无缝从「俯视顶面 → 平视纯书脊 → 仰视底面」实时 60fps 翻转
+ * - 点击任意书脊两段式翻平为居中大封面预览卡（同 Cubbi 00:08）
  */
 export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps) {
-  const [selected, setSelected] = useState<{ report: ReportBrief; style: BookStyle } | null>(null);
+  const [selected, setSelected] = useState<{ report: ReportBrief; theme: BookTheme } | null>(null);
   const shelfRef = useRef<HTMLElement | null>(null);
-  const slabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const bookRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     if (!selected) return;
@@ -60,7 +105,7 @@ export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps)
     return () => window.removeEventListener('keydown', onKey);
   }, [selected]);
 
-  // 随滚动实时更新每本精装书的 3D 倾斜角与景深缩放（纯 DOM CSS 变量，零 React 重渲染，60fps）
+  // 单视点 3D 透视实时驱动（纯 DOM CSS 变量，零 React 重渲染，60fps）
   useEffect(() => {
     void reports.length;
     const shelf = shelfRef.current;
@@ -68,37 +113,43 @@ export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps)
     const scroller = shelf.closest('.r-scroll') ?? window;
     let rafId = 0;
 
-    const updatePerspective = () => {
+    const update = () => {
       rafId = 0;
-      const vh = window.innerHeight || 800;
-      const center = vh * 0.48;
-      const half = vh * 0.52;
+      const vh = window.innerHeight || 820;
+      // 地平线位于屏幕正中偏上一点，与 Cubbi 视频构图一致
+      const horizonY = vh * 0.45;
+      const span = vh * 0.46;
 
-      for (const el of slabRefs.current) {
+      for (const el of bookRefs.current) {
         if (!el) continue;
         const rect = el.getBoundingClientRect();
-        const mid = rect.top + rect.height * 0.65;
-        // ny: -1 (顶部) -> 0 (中部) -> +1 (底部)
-        const ny = Math.max(-1.2, Math.min(1.2, (mid - center) / half));
-        // 越靠上俯仰越大（76deg 几乎只见书脊），越靠下越翻开（42deg 露出大幅封面图）
-        const tilt = 61 - ny * 17;
-        // 靠中间偏下最大，两端略微收敛
-        const scale = 0.87 + 0.13 * Math.max(0, 1 - Math.abs(ny - 0.12) * 0.65);
-        // 顶部和最底部极轻微柔隐
-        const edge = Math.abs(ny);
-        const opacity = edge > 0.96 ? Math.max(0.28, 1 - (edge - 0.96) * 2.2) : 1;
+        const midY = rect.top + rect.height * 0.5;
+        // ny: -1（顶部） -> 0（中线平视） -> +1（底部）
+        const ny = Math.max(-1.25, Math.min(1.25, (midY - horizonY) / span));
+        const absN = Math.min(1, Math.abs(ny));
+        // 越靠近中线，夹角越接近 89deg（几乎完全平视只剩书脊）；越靠上下两端越展开到 42deg
+        const tiltDeg = 89 - absN ** 0.88 * 47;
+        const topOp = ny > 0.03 ? Math.min(1, (ny - 0.03) * 6) : 0;
+        const botOp = ny < -0.03 ? Math.min(1, (-ny - 0.03) * 6) : 0;
+        // 中央略宽、上下两端微收窄营造真实镜头纵深
+        const scale = 0.91 + 0.09 * Math.max(0, 1 - absN * 0.55);
+        // 离地平线越近 z-index 越高，保证自然遮挡层次
+        const z = Math.round(50 - absN * 30);
 
-        el.style.setProperty('--rbs-tilt', `${tilt.toFixed(1)}deg`);
-        el.style.setProperty('--rbs-sc', scale.toFixed(3));
-        el.style.setProperty('--rbs-op', opacity.toFixed(3));
+        el.style.setProperty('--top-tilt', `${tiltDeg.toFixed(1)}deg`);
+        el.style.setProperty('--bot-tilt', `${(-tiltDeg).toFixed(1)}deg`);
+        el.style.setProperty('--top-op', topOp.toFixed(3));
+        el.style.setProperty('--bot-op', botOp.toFixed(3));
+        el.style.setProperty('--sc', scale.toFixed(3));
+        el.style.zIndex = String(z);
       }
     };
 
     const schedule = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(updatePerspective);
+      if (!rafId) rafId = window.requestAnimationFrame(update);
     };
 
-    updatePerspective();
+    update();
     scroller.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
     return () => {
@@ -112,40 +163,49 @@ export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps)
     <>
       <section ref={shelfRef} className="rbs-shelf" aria-label="3D 报告档案书架">
         {reports.map((r, idx) => {
-          const st = styleOf(idx);
+          const theme = themeOf(idx);
           return (
             <button
               key={r.id}
               ref={(node) => {
-                slabRefs.current[idx] = node;
+                bookRefs.current[idx] = node;
               }}
               type="button"
-              className="rbs-slab"
-              style={
-                {
-                  '--rbs-z': idx + 1,
-                } as CSSProperties
-              }
-              onClick={() => setSelected({ report: r, style: st })}
+              className="rbs-book"
+              onClick={() => setSelected({ report: r, theme })}
             >
-              {/* 满幅高质感摄影封面顶面（无压扁小字） */}
-              <span className="rbs-top" aria-hidden="true">
-                <img src={st.img} alt="" className="rbs-top-img" draggable={false} />
-                <span className="rbs-top-sheen" />
+              {/* 下半屏可见：向后上方收窄的顶面封面 */}
+              <span
+                className={`rbs-face rbs-face-top ${theme.artClass}`}
+                style={{ background: theme.coverBg }}
+                aria-hidden="true"
+              >
+                <span className="rbs-art-layer" />
+                <span className="rbs-face-shade" />
               </span>
 
-              {/* 超薄精装书脊（仅居中精致图标 + 标题） */}
+              {/* 超薄精装书脊（屏幕中线平视时仅见此棱边） */}
               <span
                 className="rbs-spine"
                 style={{
-                  background: st.spineBg,
-                  color: st.spineInk,
+                  background: theme.spineBg,
+                  color: theme.spineInk,
                 }}
               >
                 <span className="rbs-spine-ic" aria-hidden="true">
-                  {r.urgent ? '⚠️' : r.abnormal > 0 ? '🔸' : st.icon}
+                  {r.urgent ? '⚠️' : r.abnormal > 0 ? '🔸' : theme.icon}
                 </span>
                 <span className="rbs-spine-title">{r.title}</span>
+              </span>
+
+              {/* 上半屏可见：向后下方收窄的底面封面 */}
+              <span
+                className={`rbs-face rbs-face-bot ${theme.artClass}`}
+                style={{ background: theme.coverBg }}
+                aria-hidden="true"
+              >
+                <span className="rbs-art-layer" />
+                <span className="rbs-face-shade is-bot" />
               </span>
             </button>
           );
@@ -188,14 +248,15 @@ export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps)
               <div className="rbs-preview-stage">
                 <button
                   type="button"
-                  className="rbs-preview-card"
+                  className={`rbs-preview-card ${selected.theme.artClass}`}
+                  style={{ background: selected.theme.coverBg }}
                   onClick={() => {
                     const target = selected.report;
                     setSelected(null);
                     onOpenReport(target);
                   }}
                 >
-                  <img src={selected.style.img} alt="" className="rbs-pc-img" draggable={false} />
+                  <span className="rbs-art-layer is-card" aria-hidden="true" />
                   <span className="rbs-pc-vignette" aria-hidden="true" />
 
                   <div className="rbs-pc-top">

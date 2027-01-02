@@ -220,25 +220,27 @@ export default function Home() {
           </section>
         ) : (
           <>
-            {/* ① 档案标题与极简筛选（扫描入口已收至右上角「…」与列表底部） */}
-            <div className="rp-a-bar rp-a-in" style={{ '--i': 0 } as CSSProperties}>
-              <div className="rp-a-bar-title">
-                <h3>{whose}报告档案</h3>
-                {data && <small>共 {reports.length} 份</small>}
+            {/* ① 档案标题与极简筛选（3D 书架模式下隐去以满屏呈现书架，筛选收纳在右上角「…」） */}
+            {viewMode === 'timeline' && (
+              <div className="rp-a-bar rp-a-in" style={{ '--i': 0 } as CSSProperties}>
+                <div className="rp-a-bar-title">
+                  <h3>{whose}报告档案</h3>
+                  {data && <small>共 {reports.length} 份</small>}
+                </div>
+                {reports.length > 0 && (
+                  <AppleChipGroup
+                    options={[
+                      { value: 'all', label: '全部' },
+                      { value: 'bad', label: '有异常', badge: badCount > 0 ? badCount : undefined },
+                    ]}
+                    value={filter}
+                    onChange={switchFilter}
+                    ariaLabel="筛选报告"
+                    variant="track"
+                  />
+                )}
               </div>
-              {reports.length > 0 && (
-                <AppleChipGroup
-                  options={[
-                    { value: 'all', label: '全部' },
-                    { value: 'bad', label: '有异常', badge: badCount > 0 ? badCount : undefined },
-                  ]}
-                  value={filter}
-                  onChange={switchFilter}
-                  ariaLabel="筛选报告"
-                  variant="track"
-                />
-              )}
-            </div>
+            )}
 
             {/* ③ 纵向病历时间轴 */}
             {error ? (
