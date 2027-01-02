@@ -46,6 +46,10 @@
   overflow-x: hidden;
 }
 
+.wk-hub-scroll > * {
+  flex-shrink: 0;
+}
+
 /* 顶部私有隐私标识胶囊 */
 .wk-priv-row {
   display: flex;
@@ -545,8 +549,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: none;
   height: 42px;
+  min-height: 42px;
   padding: 0 12px;
+  box-sizing: border-box;
   border-radius: 14px;
   background: #f4f4f5;
   color: #71717a;
@@ -554,6 +561,8 @@
 
 .wk-search input {
   flex: 1;
+  min-width: 0;
+  height: 100%;
   border: 0;
   background: transparent;
   color: var(--wk-ink);
