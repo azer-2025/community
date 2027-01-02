@@ -64,11 +64,18 @@
 .api-flag-stage {
   position: relative;
   width: 30px;
-  height: 24px;
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   perspective: 220px;
+}
+
+.api-wave-canvas {
+  width: 30px;
+  height: 26px;
+  display: block;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.18));
 }
 
 .api-flag-glyph {

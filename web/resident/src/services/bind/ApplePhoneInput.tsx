@@ -154,7 +154,140 @@ function formatCountry(c: CountryDef, digits: string): string {
   return c.format ? c.format(digits) : fmt334(digits);
 }
 
-/** 渲染国旗图标（中国台湾使用高清波浪丝绸 SVG，彻底避免国行 iPhone 显示 ☒） */
+/** 将国旗预绘到离屏画布，再用 60fps 逐列正弦波 + 布料折痕光影实时驱动连续飘动（1:1 复刻视频循环飘动国旗） */
+function paintFlagSource(country: CountryDef, w: number, h: number): HTMLCanvasElement {
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const ctx = off.getContext('2d');
+  if (!ctx) return off;
+
+  if (country.customSvg === 'TW') {
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#e02a14');
+    grad.addColorStop(0.55, '#c81e10');
+    grad.addColorStop(1, '#e63a22');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ffde00';
+    ctx.font = `800 ${Math.round(h * 0.56)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('台', w / 2, h / 2 + 1);
+    return off;
+  }
+
+  // 把系统国旗 emoji 绘到临时画布，自动裁剪掉周围透明留白，保证边缘干净饱满
+  const tmp = document.createElement('canvas');
+  tmp.width = 96;
+  tmp.height = 96;
+  const tctx = tmp.getContext('2d');
+  if (!tctx) return off;
+  tctx.font = '72px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+  tctx.textAlign = 'center';
+  tctx.textBaseline = 'middle';
+  tctx.fillText(country.flag, 48, 50);
+
+  const img = tctx.getImageData(0, 0, 96, 96).data;
+  let minX = 96;
+  let maxX = 0;
+  let minY = 96;
+  let maxY = 0;
+  for (let y = 0; y < 96; y += 1) {
+    for (let x = 0; x < 96; x += 1) {
+      if (img[(y * 96 + x) * 4 + 3] > 24) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX > minX && maxY > minY) {
+    // 轻微内缩 1px 去掉边缘抗锯齿白边
+    const sx = minX + 1;
+    const sy = minY + 1;
+    const sw = Math.max(1, maxX - minX - 1);
+    const sh = Math.max(1, maxY - minY - 1);
+    ctx.drawImage(tmp, sx, sy, sw, sh, 0, 0, w, h);
+  } else {
+    ctx.drawImage(tmp, 12, 22, 72, 52, 0, 0, w, h);
+  }
+  return off;
+}
+
+function WavingFlagCanvas({ country }: { country: CountryDef }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 2, 3);
+    const cssW = 30;
+    const cssH = 26;
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const flagW = 26;
+    const flagH = 18;
+    const padX = (cssW - flagW) / 2;
+    const padY = (cssH - flagH) / 2;
+    const srcW = Math.round(flagW * 2);
+    const srcH = Math.round(flagH * 2);
+    const src = paintFlagSource(country, srcW, srcH);
+
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let rafId = 0;
+    const start = performance.now();
+
+    const drawFrame = (now: number) => {
+      const t = reduced ? 0 : (now - start) / 1000;
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const slices = flagW;
+      for (let i = 0; i < slices; i += 1) {
+        const u = i / (slices - 1); // 0 (左旗杆) -> 1 (右旗尾)
+        const env = 0.25 + 0.75 * u;
+        const phase = u * Math.PI * 2.15 - t * 3.8;
+        const dy = Math.sin(phase) * 2.5 * env;
+        const slope = Math.cos(phase) * env;
+
+        const sx = (i / slices) * srcW;
+        const sw = srcW / slices;
+        const dx = padX + i;
+        const yTop = padY + dy;
+
+        ctx.drawImage(src, sx, 0, sw, srcH, dx, yTop, 1.35, flagH);
+
+        // 布料波峰高光与波谷折痕阴影
+        if (slope > 0.04) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(slope * 0.22).toFixed(3)})`;
+          ctx.fillRect(dx, yTop, 1.25, flagH);
+        } else if (slope < -0.04) {
+          ctx.fillStyle = `rgba(0, 0, 0, ${(-slope * 0.26).toFixed(3)})`;
+          ctx.fillRect(dx, yTop, 1.25, flagH);
+        }
+      }
+
+      if (!reduced) {
+        rafId = window.requestAnimationFrame(drawFrame);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(drawFrame);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [country]);
+
+  return <canvas ref={canvasRef} className="api-wave-canvas" />;
+}
+
+/** 下拉列表静态国旗徽标（中国台湾使用高清波浪丝绸 SVG，彻底避免国行 iPhone 显示 ☒） */
 function FlagBadge({ country }: { country: CountryDef }) {
   if (country.customSvg === 'TW') {
     return (
@@ -377,7 +510,7 @@ export function ApplePhoneInput({
               </span>
             )}
             <span key={`in-${flagSeq}`} className={`api-flag-glyph${flagSeq > 0 ? ' is-in' : ' is-idle'}`}>
-              <FlagBadge country={country} />
+              <WavingFlagCanvas country={country} />
             </span>
           </span>
           <ChevronDown size={13} strokeWidth={2.4} className="api-flag-chev" aria-hidden="true" />
