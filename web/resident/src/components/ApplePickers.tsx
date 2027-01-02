@@ -258,7 +258,19 @@ function todayIso(): string {
   return toIso(n.getFullYear(), n.getMonth() + 1, n.getDate());
 }
 
-/** 苹果液态玻璃日期选择器：替代原生 <input type="date">，支持快捷切年份与月份 */
+const MONTH_SHORT = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+
+/** 生成指定年份某月的 7 列迷你点阵槽位（用于 4×3 点阵年历视图） */
+function buildMonthDotMatrix(y: number, m: number): (number | null)[] {
+  const firstDow = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const slots: (number | null)[] = [];
+  for (let i = 0; i < firstDow; i += 1) slots.push(null);
+  for (let d = 1; d <= daysInMonth; d += 1) slots.push(d);
+  return slots;
+}
+
+/** 1:1 复刻液态水滴展开 + 4×3 迷你点阵年历切换的苹果日期选择器 */
 export function AppleDatePicker({
   value,
   onChange,
@@ -278,6 +290,8 @@ export function AppleDatePicker({
 }) {
   const [open, setOpen] = useState(false);
   const [yearMode, setYearMode] = useState(false);
+  const [slideDir, setSlideDir] = useState<'none' | 'prev' | 'next'>('none');
+  const [gridKey, setGridKey] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
 
@@ -296,40 +310,39 @@ export function AppleDatePicker({
       setViewY(initial.y);
       setViewM(initial.m);
       setYearMode(false);
+      setSlideDir('none');
+      setGridKey((k) => k + 1);
     }
   }, [open, initial.y, initial.m]);
 
+  // 仅当月日期（前置空槽保持 7 列星期对齐，与参考视频完全一致）
   const cells = useMemo(() => {
-    const firstDow = (new Date(viewY, viewM - 1, 1).getDay() + 6) % 7; // 周一为 0
+    const firstDow = (new Date(viewY, viewM - 1, 1).getDay() + 6) % 7;
     const daysInMonth = new Date(viewY, viewM, 0).getDate();
-    const prevDays = new Date(viewY, viewM - 1, 0).getDate();
-    const list: { iso: string; day: number; outside: boolean }[] = [];
-    for (let i = firstDow - 1; i >= 0; i -= 1) {
-      const py = viewM === 1 ? viewY - 1 : viewY;
-      const pm = viewM === 1 ? 12 : viewM - 1;
-      const pd = prevDays - i;
-      list.push({ iso: toIso(py, pm, pd), day: pd, outside: true });
-    }
+    const list: ({ iso: string; day: number; idx: number } | null)[] = [];
+    for (let i = 0; i < firstDow; i += 1) list.push(null);
     for (let d = 1; d <= daysInMonth; d += 1) {
-      list.push({ iso: toIso(viewY, viewM, d), day: d, outside: false });
-    }
-    const rem = list.length % 7 === 0 ? 0 : 7 - (list.length % 7);
-    for (let d = 1; d <= rem; d += 1) {
-      const ny = viewM === 12 ? viewY + 1 : viewY;
-      const nm = viewM === 12 ? 1 : viewM + 1;
-      list.push({ iso: toIso(ny, nm, d), day: d, outside: true });
+      list.push({ iso: toIso(viewY, viewM, d), day: d, idx: firstDow + d - 1 });
     }
     return list;
   }, [viewY, viewM]);
 
-  const years = useMemo(() => {
-    const nowY = new Date().getFullYear();
-    const arr: number[] = [];
-    for (let y = nowY + 2; y >= 1925; y -= 1) arr.push(y);
-    return arr;
-  }, []);
+  const yearMatrices = useMemo(() => {
+    if (!yearMode) return [];
+    return MONTH_SHORT.map((label, idx) => ({
+      m: idx + 1,
+      label,
+      slots: buildMonthDotMatrix(viewY, idx + 1),
+    }));
+  }, [yearMode, viewY]);
 
-  const stepMonth = (delta: number) => {
+  const step = (delta: number) => {
+    setSlideDir(delta > 0 ? 'next' : 'prev');
+    setGridKey((k) => k + 1);
+    if (yearMode) {
+      setViewY((y) => y + delta);
+      return;
+    }
     let nm = viewM + delta;
     let ny = viewY;
     if (nm < 1) {
@@ -345,6 +358,7 @@ export function AppleDatePicker({
 
   const today = todayIso();
   const parsedVal = parseIso(value);
+  const parsedToday = parseIso(today);
   const display = parsedVal
     ? `${parsedVal.y}-${String(parsedVal.m).padStart(2, '0')}-${String(parsedVal.d).padStart(2, '0')}`
     : '';
@@ -366,7 +380,9 @@ export function AppleDatePicker({
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="ap-pk-val">{display || placeholder}</span>
+        <span key={display || 'empty'} className="ap-pk-val ap-pk-val-morph">
+          {display || placeholder}
+        </span>
         <Calendar size={16} strokeWidth={1.9} className="ap-pk-cal-ic" aria-hidden="true" />
       </button>
 
@@ -374,76 +390,118 @@ export function AppleDatePicker({
         anchorRef={wrapRef}
         open={open}
         onClose={close}
-        minWidth={296}
-        estimatedHeight={340}
-        className="ap-pk-pop ap-pk-cal"
+        minWidth={304}
+        estimatedHeight={356}
+        className="ap-pk-pop ap-pk-cal ap-cal-goo"
         role="dialog"
         ariaLabel={ariaLabel ?? '选择日期'}
       >
-        <div className="ap-cal-head">
-          <button type="button" className="ap-cal-ym" onClick={() => setYearMode((v) => !v)} aria-expanded={yearMode}>
-            <span>
-              {viewY} 年 {viewM} 月
-            </span>
-            <ChevronDown size={14} strokeWidth={2.2} className={yearMode ? 'is-up' : ''} />
+        {/* 对称三栏顶栏：左箭头 · 居中可点击年月胶囊 · 右箭头 */}
+        <div className="ap-cal-head is-sym">
+          <button
+            type="button"
+            className="ap-cal-arrow"
+            aria-label={yearMode ? '上一年' : '上个月'}
+            onClick={() => step(-1)}
+          >
+            <ChevronLeft size={16} strokeWidth={2.3} />
           </button>
-          {!yearMode && (
-            <div className="ap-cal-nav">
-              <button type="button" aria-label="上个月" onClick={() => stepMonth(-1)}>
-                <ChevronLeft size={16} strokeWidth={2.2} />
-              </button>
-              <button type="button" aria-label="下个月" onClick={() => stepMonth(1)}>
-                <ChevronRight size={16} strokeWidth={2.2} />
-              </button>
-            </div>
-          )}
+
+          <button
+            type="button"
+            className={`ap-cal-ym${yearMode ? ' is-year' : ''}`}
+            onClick={() => {
+              setSlideDir('none');
+              setYearMode((v) => !v);
+            }}
+            aria-expanded={yearMode}
+          >
+            <span key={yearMode ? `y-${viewY}` : `m-${viewY}-${viewM}`} className="ap-cal-ym-txt">
+              {yearMode ? `${viewY} 年` : `${viewY} 年 ${viewM} 月`}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="ap-cal-arrow"
+            aria-label={yearMode ? '下一年' : '下个月'}
+            onClick={() => step(1)}
+          >
+            <ChevronRight size={16} strokeWidth={2.3} />
+          </button>
         </div>
 
         {yearMode ? (
-          <div className="ap-cal-years">
-            {years.map((y) => (
-              <button
-                key={y}
-                type="button"
-                className={y === viewY ? 'is-on' : ''}
-                onClick={() => {
-                  setViewY(y);
-                  setYearMode(false);
-                }}
-              >
-                {y}
-              </button>
-            ))}
+          /* 1:1 复刻视频 00:07：4×3 迷你点阵年历总览 */
+          <div key={`ym-${viewY}`} className={`ap-cal-ymatrix${slideDir !== 'none' ? ` is-${slideDir}` : ''}`}>
+            {yearMatrices.map((mo, mIdx) => {
+              const isSelectedMonth = parsedVal?.y === viewY && parsedVal?.m === mo.m;
+              const isCurrentView = viewM === mo.m;
+              return (
+                <button
+                  key={mo.m}
+                  type="button"
+                  className={`ap-cal-mcard${isSelectedMonth || isCurrentView ? ' is-cur' : ''}`}
+                  style={{ '--mi': mIdx } as CSSProperties}
+                  onClick={() => {
+                    setViewM(mo.m);
+                    setSlideDir('none');
+                    setYearMode(false);
+                    setGridKey((k) => k + 1);
+                  }}
+                >
+                  <span className="ap-cal-mcard-lbl">{mo.label}</span>
+                  <span className="ap-cal-mdots" aria-hidden="true">
+                    {mo.slots.map((day, sIdx) => {
+                      const isSelDot = parsedVal?.y === viewY && parsedVal?.m === mo.m && parsedVal?.d === day;
+                      const isTodayDot = parsedToday?.y === viewY && parsedToday?.m === mo.m && parsedToday?.d === day;
+                      return (
+                        <span
+                          key={`${mo.m}-${sIdx}`}
+                          className={`ap-cal-mdot${day === null ? ' is-blank' : ''}${isSelDot ? ' is-sel' : isTodayDot ? ' is-today' : ''}`}
+                        />
+                      );
+                    })}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         ) : (
-          <>
+          <div key={`grid-${gridKey}`} className={`ap-cal-month-stage${slideDir !== 'none' ? ` is-${slideDir}` : ''}`}>
             <div className="ap-cal-weeks" aria-hidden="true">
               {WEEK_HEADS.map((w) => (
                 <span key={w}>{w}</span>
               ))}
             </div>
             <div className="ap-cal-grid">
-              {cells.map((c) => {
+              {cells.map((c, slotIdx) => {
+                if (!c) return <span key={`blank-${slotIdx}`} className="ap-cal-blank" aria-hidden="true" />;
                 const sel = c.iso === value;
                 const isToday = c.iso === today;
                 const dis = isDisabledDay(c.iso);
+                const row = Math.floor(c.idx / 7);
+                const col = c.idx % 7;
+                const delayMs = slideDir === 'none' ? row * 24 + Math.abs(col - 3) * 14 : col * 14 + row * 10;
                 return (
                   <button
                     key={c.iso}
                     type="button"
                     disabled={dis}
-                    className={`ap-cal-day${c.outside ? ' is-out' : ''}${isToday ? ' is-today' : ''}${sel ? ' is-sel' : ''}`}
+                    style={{ '--d': `${delayMs}ms` } as CSSProperties}
+                    className={`ap-cal-day is-drop${isToday ? ' is-today' : ''}${sel ? ' is-sel' : ''}`}
                     onClick={() => {
                       onChange(c.iso);
                       setOpen(false);
                     }}
                   >
-                    {c.day}
+                    <span>{c.day}</span>
+                    {isToday && !sel && <i className="ap-cal-today-dot" aria-hidden="true" />}
                   </button>
                 );
               })}
             </div>
-          </>
+          </div>
         )}
 
         <div className="ap-cal-foot">
