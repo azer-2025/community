@@ -627,7 +627,7 @@
 .pv2-card {
   position: absolute;
   top: 50%;
-  left: 50%;
+  left: 0;
   height: calc(100% - 26px);
   overflow: hidden;
   background: #f2f2f7;

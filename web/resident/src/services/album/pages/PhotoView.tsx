@@ -234,13 +234,24 @@ export default function PhotoView() {
     [stopSpring],
   );
 
-  // 路由切换 curIdx 时同步弹簧位置
+  // 路由切换 curIdx 或初次补齐 strip 时同步位置（初次补齐直接对齐不飞跃）
+  const prevStripLenRef = useRef(strip.length);
   useEffect(() => {
     if (draggingRef.current) return;
+    if (prevStripLenRef.current <= 1 && strip.length > 1) {
+      prevStripLenRef.current = strip.length;
+      stopSpring();
+      posRef.current = curIdx;
+      velRef.current = 0;
+      setPos(curIdx);
+      setBlurPx(0);
+      return;
+    }
+    prevStripLenRef.current = strip.length;
     if (Math.abs(posRef.current - curIdx) > 0.001) {
       animateTo(curIdx);
     }
-  }, [curIdx, animateTo]);
+  }, [curIdx, strip.length, animateTo, stopSpring]);
 
   useEffect(() => () => stopSpring(), [stopSpring]);
 
@@ -482,43 +493,43 @@ export default function PhotoView() {
       ]
     : [];
 
-  // 计算画廊每张可见卡片的宽、高、圆角、水平中心位置（1:1 复刻视频主图 + 左右窄条胶囊）
-  const heroW = Math.min(316, Math.round(stageW * 0.74));
-  const peekW = 24;
-  const cardGap = 14;
+  // 计算画廊每张卡片的连续无跳变几何布局（1:1 复刻视频主图 + 左右窄条胶囊）
+  const heroW = Math.min(312, Math.round(stageW * 0.74));
+  const peekW = 28;
+  const cardGap = 12;
   const totalStrip = Math.max(1, strip.length);
-  const visibleRange: number[] = [];
-  const centerFloor = Math.round(pos);
-  for (let i = Math.max(0, centerFloor - 2); i <= Math.min(totalStrip - 1, centerFloor + 2); i += 1) {
-    visibleRange.push(i);
-  }
+  const maxPos = Math.max(0, totalStrip - 1);
+  // 边缘橡皮筋只做轻位移，绝不把首尾主图挤成窄条
+  const layoutPos = clamp(pos, 0, maxPos);
+  const overscrollPx = (pos - layoutPos) * 56;
 
   const widthOf = (idx: number) => {
-    const t = smoothstep(1 - Math.abs(idx - pos));
+    const t = smoothstep(1 - Math.abs(idx - layoutPos));
     return peekW + (heroW - peekW) * t;
   };
 
-  // 以 pos 为原点对称累算每张卡片的中心 X 偏移
-  const xMap = new Map<number, number>();
-  if (visibleRange.length > 0) {
-    // 找距离 pos 最近的索引作为锚点
-    const anchor = centerFloor;
-    const anchorShift = (anchor - pos) * (heroW * 0.52 + peekW * 0.5 + cardGap);
-    xMap.set(anchor, anchorShift);
-    let rightEdge = anchorShift + widthOf(anchor) / 2;
-    for (let i = anchor + 1; i <= visibleRange[visibleRange.length - 1]; i += 1) {
-      const w = widthOf(i);
-      const cx = rightEdge + cardGap + w / 2;
-      xMap.set(i, cx);
-      rightEdge = cx + w / 2;
-    }
-    let leftEdge = anchorShift - widthOf(anchor) / 2;
-    for (let i = anchor - 1; i >= visibleRange[0]; i -= 1) {
-      const w = widthOf(i);
-      const cx = leftEdge - cardGap - w / 2;
-      xMap.set(i, cx);
-      leftEdge = cx - w / 2;
-    }
+  // 连续累算每张卡片在虚拟胶片轨道上的精确左边缘与中心，零 0.5 跳变
+  const widths: number[] = [];
+  const lefts: number[] = [];
+  let cursor = 0;
+  for (let i = 0; i < totalStrip; i += 1) {
+    const w = widthOf(i);
+    widths.push(w);
+    lefts.push(cursor);
+    cursor += w + cardGap;
+  }
+
+  const i0 = clamp(Math.floor(layoutPos), 0, maxPos);
+  const i1 = clamp(i0 + 1, 0, maxPos);
+  const frac = layoutPos - i0;
+  const c0 = (lefts[i0] ?? 0) + (widths[i0] ?? heroW) / 2;
+  const c1 = (lefts[i1] ?? 0) + (widths[i1] ?? heroW) / 2;
+  const cameraX = c0 * (1 - frac) + c1 * frac + overscrollPx;
+
+  const centerFloor = Math.round(layoutPos);
+  const visibleRange: number[] = [];
+  for (let i = Math.max(0, centerFloor - 2); i <= Math.min(totalStrip - 1, centerFloor + 2); i += 1) {
+    visibleRange.push(i);
   }
 
   // 底部刻度标尺：总刻度数 = (strip.length - 1) * SUB_TICKS + 1，左右各补几根淡出刻度营造连续感
@@ -531,7 +542,7 @@ export default function PhotoView() {
   }, [coreTicks]);
 
   return (
-    <div className="r-page pa-viewer">
+    <div className="r-page pa-viewer" data-no-drawer>
       {/* 顶部极简白底导航栏（左返回 / 中标题+副标题 / 右更多菜单） */}
       <header className="pv2-nav">
         <button type="button" className="pv2-back-btn" onClick={back} aria-label="返回">
@@ -568,20 +579,20 @@ export default function PhotoView() {
             {visibleRange.map((idx) => {
               const item = strip[idx] ?? activeStripItem;
               if (!item) return null;
-              const dist = Math.abs(idx - pos);
+              const dist = Math.abs(idx - layoutPos);
               const focus = smoothstep(1 - dist); // 1 = 正中主图, 0 = 两侧窄条
-              const w = widthOf(idx);
-              const scaleY = 0.78 + 0.22 * focus;
-              const radius = 13 + 13 * focus;
-              const opacity = dist <= 1.15 ? 0.88 + 0.12 * focus : Math.max(0, 1 - (dist - 1.15) * 2.2);
-              const cx = xMap.get(idx) ?? 0;
+              const w = widths[idx] ?? peekW;
+              const scaleY = 0.8 + 0.2 * focus;
+              const radius = 14 + 12 * focus;
+              const opacity = dist <= 1.25 ? 0.9 + 0.1 * focus : Math.max(0, 1 - (dist - 1.25) * 2.2);
+              const screenLeft = stageW / 2 + ((lefts[idx] ?? 0) - cameraX);
               const isHero = idx === curIdx && !scrubbing && dist < 0.08;
 
               const cardStyle: CSSProperties = {
-                width: `${w}px`,
-                borderRadius: `${radius}px`,
+                width: `${w.toFixed(1)}px`,
+                borderRadius: `${radius.toFixed(1)}px`,
                 opacity,
-                transform: `translate3d(calc(-50% + ${cx}px), -50%, 0) scaleY(${scaleY})`,
+                transform: `translate3d(${screenLeft.toFixed(1)}px, -50%, 0) scaleY(${scaleY.toFixed(4)})`,
                 filter: blurPx > 0.2 ? `blur(${blurPx.toFixed(2)}px)` : undefined,
                 zIndex: Math.round(10 - dist * 3),
               };
