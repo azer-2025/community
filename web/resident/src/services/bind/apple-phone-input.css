@@ -63,12 +63,12 @@
 
 .api-flag-stage {
   position: relative;
-  width: 28px;
+  width: 30px;
   height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  perspective: 180px;
+  perspective: 220px;
 }
 
 .api-flag-glyph {
@@ -77,44 +77,45 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 23px;
+  font-size: 24px;
   line-height: 1;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.16));
   transform-origin: center center;
+  will-change: transform, opacity, filter;
 }
 
 .api-flag-glyph.is-in {
-  animation: api-flag-in 0.36s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+  animation: api-flag-in 0.4s cubic-bezier(0.28, 0.84, 0.42, 1) both;
 }
 
 .api-flag-glyph.is-out {
-  animation: api-flag-out 0.26s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: api-flag-out 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
   pointer-events: none;
 }
 
 @keyframes api-flag-in {
   from {
     opacity: 0;
-    filter: blur(3.5px) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.12));
-    transform: translateY(5px) rotateX(48deg) scale(0.8);
+    filter: blur(4px) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+    transform: translateY(6px) rotateY(-42deg) rotateX(28deg) scale(0.74);
   }
   to {
     opacity: 1;
-    filter: blur(0) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16));
-    transform: translateY(0) rotateX(0deg) scale(1);
+    filter: blur(0) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.16));
+    transform: translateY(0) rotateY(0deg) rotateX(0deg) scale(1);
   }
 }
 
 @keyframes api-flag-out {
   from {
     opacity: 1;
-    filter: blur(0) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16));
-    transform: translateY(0) rotateX(0deg) scale(1);
+    filter: blur(0) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.16));
+    transform: translateY(0) rotateY(0deg) rotateX(0deg) scale(1);
   }
   to {
     opacity: 0;
-    filter: blur(3.5px) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.08));
-    transform: translateY(-5px) rotateX(-48deg) scale(0.8);
+    filter: blur(4px) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.08));
+    transform: translateY(-6px) rotateY(42deg) rotateX(-28deg) scale(0.74);
   }
 }
 
@@ -238,18 +239,22 @@
   }
 }
 
-/* 透明覆盖原生 input，确保 iOS 软键盘与短信自动填充完全原生 */
-.api-native-input {
+/* 透明覆盖原生 input，opacity: 0 彻底杜绝 iOS Safari 聚焦/自动填充绘出白色底框遮挡展示层 */
+.api-wrap .api-native-input {
   position: absolute;
   inset: 0;
+  z-index: 3;
   width: 100%;
   height: 100%;
   margin: 0;
   padding: 0;
-  border: 0;
-  background: transparent;
-  color: transparent;
-  caret-color: transparent;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: transparent !important;
+  opacity: 0 !important;
   font-size: 16.5px;
   outline: none;
   -webkit-appearance: none;
