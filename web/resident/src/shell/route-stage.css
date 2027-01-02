@@ -9,7 +9,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  will-change: transform, opacity;
 }
 
 /* 顶栏随滚动平滑浮现液态玻璃底边 + 轻点标题回顶手感 */
