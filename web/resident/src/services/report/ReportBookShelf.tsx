@@ -1,73 +1,37 @@
-import { ArrowUpRight, ChevronLeft, FileText, Hospital, Sparkles } from 'lucide-react';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { ArrowUpRight, ChevronLeft, FileText, Hospital } from 'lucide-react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import coverBooks from '../community/covers/books.webp';
+import coverCamping from '../community/covers/camping.webp';
+import coverCourtyard from '../community/covers/courtyard.webp';
+import coverGarden from '../community/covers/garden.webp';
+import coverLantern from '../community/covers/lantern.webp';
+import coverReading from '../community/covers/reading.webp';
+import coverSport from '../community/covers/sport.webp';
+import coverSpring from '../community/covers/spring.webp';
 import { dayText, type ReportBrief } from './api';
 import './report-bookshelf.css';
 
-interface BookTheme {
-  coverBg: string;
+interface BookStyle {
+  img: string;
   spineBg: string;
   spineInk: string;
-  accent: string;
-  dot: string;
+  icon: string;
 }
 
-const BOOK_THEMES: BookTheme[] = [
-  {
-    coverBg: 'linear-gradient(155deg, #eef4f1 0%, #c8dfd4 52%, #a6cab9 100%)',
-    spineBg: 'linear-gradient(180deg, #355245 0%, #243a31 100%)',
-    spineInk: '#f4faf7',
-    accent: '#235340',
-    dot: '#5eead4',
-  },
-  {
-    coverBg: 'linear-gradient(155deg, #f8f1e7 0%, #ebd2b2 55%, #dbb88f 100%)',
-    spineBg: 'linear-gradient(180deg, #6e4e35 0%, #4e3623 100%)',
-    spineInk: '#fdf8f2',
-    accent: '#6b4226',
-    dot: '#fbbf24',
-  },
-  {
-    coverBg: 'linear-gradient(155deg, #edf3fb 0%, #c7dcf5 55%, #a7c7ee 100%)',
-    spineBg: 'linear-gradient(180deg, #314b6e 0%, #21344f 100%)',
-    spineInk: '#f4f8fe',
-    accent: '#1d4ed8',
-    dot: '#93c5fd',
-  },
-  {
-    coverBg: 'linear-gradient(155deg, #f5effa 0%, #dbc9ee 55%, #c5ace0 100%)',
-    spineBg: 'linear-gradient(180deg, #4f3a69 0%, #37274b 100%)',
-    spineInk: '#faf7fe',
-    accent: '#6d28d9',
-    dot: '#d8b4fe',
-  },
-  {
-    coverBg: 'linear-gradient(155deg, #f4f4f6 0%, #d9dbe2 55%, #c0c4cf 100%)',
-    spineBg: 'linear-gradient(180deg, #3a3d46 0%, #262830 100%)',
-    spineInk: '#f6f7f9',
-    accent: '#374151',
-    dot: '#d1d5db',
-  },
-  {
-    coverBg: 'linear-gradient(155deg, #fdf0ec 0%, #f3cbc0 55%, #e6ae9f 100%)',
-    spineBg: 'linear-gradient(180deg, #6e3932 0%, #4f2621 100%)',
-    spineInk: '#fff7f5',
-    accent: '#9a3412',
-    dot: '#fca5a5',
-  },
+const BOOK_STYLES: BookStyle[] = [
+  { img: coverGarden, spineBg: '#3a4a3f', spineInk: '#f4f7f4', icon: '🌿' },
+  { img: coverCourtyard, spineBg: '#6c523e', spineInk: '#fdf8f3', icon: '🩺' },
+  { img: coverSpring, spineBg: '#375063', spineInk: '#f2f7fb', icon: '🧪' },
+  { img: coverLantern, spineBg: '#5e2c2b', spineInk: '#fff5f4', icon: '🫀' },
+  { img: coverCamping, spineBg: '#323740', spineInk: '#f5f6f8', icon: '🩻' },
+  { img: coverReading, spineBg: '#7a634b', spineInk: '#fcf8f2', icon: '🧬' },
+  { img: coverSport, spineBg: '#2e4954', spineInk: '#f1f8fa', icon: '📋' },
+  { img: coverBooks, spineBg: '#4c3f57', spineInk: '#f8f5fb', icon: '📖' },
 ];
 
-const URGENT_THEME: BookTheme = {
-  coverBg: 'linear-gradient(155deg, #fff0f3 0%, #facad4 55%, #f0a8b8 100%)',
-  spineBg: 'linear-gradient(180deg, #7c2438 0%, #581726 100%)',
-  spineInk: '#fff5f7',
-  accent: '#be123c',
-  dot: '#fda4af',
-};
-
-function themeOf(r: ReportBrief, idx: number): BookTheme {
-  if (r.urgent) return URGENT_THEME;
-  return BOOK_THEMES[idx % BOOK_THEMES.length];
+function styleOf(idx: number): BookStyle {
+  return BOOK_STYLES[idx % BOOK_STYLES.length];
 }
 
 export interface ReportBookShelfProps {
@@ -76,13 +40,16 @@ export interface ReportBookShelfProps {
 }
 
 /**
- * 1:1 复刻 Cubbi 3D 透视书架 / 实体病历档案册：
- * - 每份报告呈现为带 3D 景深倾斜的精装档案薄板，正面书脊展示报告标题与状态点
- * - 点击任意书脊丝滑立起翻平为居中大封面预览卡，展示医院、日期、异常摘要
- * - 点击底部「打开报告解读」进入报告详情页，点击空白或返回键丝滑合回书架
+ * 1:1 复刻 Cubbi 3D 透视书架：
+ * - 紧致纵深堆叠（一屏可见 7–8 本精装薄板，绝无多余空白）
+ * - 随外层 .r-scroll 滚动实时驱动每本书的 3D 俯仰角（越靠上越贴近书脊、越靠下封面展开越大）与景深缩放
+ * - 超薄精装书脊仅放居中精致标题；顶面满幅高质感摄影封面，零压扁小字
+ * - 点击任意书脊丝滑翻平展开成 1:1 正方形大封面预览卡（同 Cubbi 00:08）
  */
 export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps) {
-  const [selected, setSelected] = useState<{ report: ReportBrief; theme: BookTheme } | null>(null);
+  const [selected, setSelected] = useState<{ report: ReportBrief; style: BookStyle } | null>(null);
+  const shelfRef = useRef<HTMLElement | null>(null);
+  const slabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     if (!selected) return;
@@ -93,72 +60,99 @@ export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps)
     return () => window.removeEventListener('keydown', onKey);
   }, [selected]);
 
+  // 随滚动实时更新每本精装书的 3D 倾斜角与景深缩放（纯 DOM CSS 变量，零 React 重渲染，60fps）
+  useEffect(() => {
+    void reports.length;
+    const shelf = shelfRef.current;
+    if (!shelf) return;
+    const scroller = shelf.closest('.r-scroll') ?? window;
+    let rafId = 0;
+
+    const updatePerspective = () => {
+      rafId = 0;
+      const vh = window.innerHeight || 800;
+      const center = vh * 0.48;
+      const half = vh * 0.52;
+
+      for (const el of slabRefs.current) {
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        const mid = rect.top + rect.height * 0.65;
+        // ny: -1 (顶部) -> 0 (中部) -> +1 (底部)
+        const ny = Math.max(-1.2, Math.min(1.2, (mid - center) / half));
+        // 越靠上俯仰越大（76deg 几乎只见书脊），越靠下越翻开（42deg 露出大幅封面图）
+        const tilt = 61 - ny * 17;
+        // 靠中间偏下最大，两端略微收敛
+        const scale = 0.87 + 0.13 * Math.max(0, 1 - Math.abs(ny - 0.12) * 0.65);
+        // 顶部和最底部极轻微柔隐
+        const edge = Math.abs(ny);
+        const opacity = edge > 0.96 ? Math.max(0.28, 1 - (edge - 0.96) * 2.2) : 1;
+
+        el.style.setProperty('--rbs-tilt', `${tilt.toFixed(1)}deg`);
+        el.style.setProperty('--rbs-sc', scale.toFixed(3));
+        el.style.setProperty('--rbs-op', opacity.toFixed(3));
+      }
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updatePerspective);
+    };
+
+    updatePerspective();
+    scroller.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      scroller.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [reports.length]);
+
   return (
     <>
-      <section className="rbs-shelf" aria-label="3D 报告档案书架">
+      <section ref={shelfRef} className="rbs-shelf" aria-label="3D 报告档案书架">
         {reports.map((r, idx) => {
-          const theme = themeOf(r, idx);
-          const dateLabel = dayText(r.report_date ?? r.created_at);
-          const statusText = r.urgent
-            ? '建议就医'
-            : r.abnormal > 0
-              ? `${r.abnormal} 项异常`
-              : r.rechecks > 0
-                ? `${r.rechecks} 项复查`
-                : '指标正常';
-
+          const st = styleOf(idx);
           return (
             <button
               key={r.id}
+              ref={(node) => {
+                slabRefs.current[idx] = node;
+              }}
               type="button"
               className="rbs-slab"
               style={
                 {
-                  '--rbs-i': idx,
                   '--rbs-z': idx + 1,
                 } as CSSProperties
               }
-              onClick={() => setSelected({ report: r, theme })}
+              onClick={() => setSelected({ report: r, style: st })}
             >
-              {/* 3D 倾斜顶面封面 */}
-              <span className="rbs-top" style={{ background: theme.coverBg }} aria-hidden="true">
+              {/* 满幅高质感摄影封面顶面（无压扁小字） */}
+              <span className="rbs-top" aria-hidden="true">
+                <img src={st.img} alt="" className="rbs-top-img" draggable={false} />
                 <span className="rbs-top-sheen" />
-                <span className="rbs-top-grid" />
-                <span className="rbs-top-meta">
-                  <span className="rbs-top-kind" style={{ color: theme.accent }}>
-                    {r.kind_name}
-                  </span>
-                  <span className="rbs-top-date">{dateLabel}</span>
-                </span>
-                <span className="rbs-top-hosp">{r.hospital || '医疗机构报告'}</span>
-                <span className="rbs-top-foot">
-                  <span>{statusText}</span>
-                  <span>共 {r.items} 项</span>
-                </span>
               </span>
 
-              {/* 正面立体书脊 */}
+              {/* 超薄精装书脊（仅居中精致图标 + 标题） */}
               <span
                 className="rbs-spine"
                 style={{
-                  background: theme.spineBg,
-                  color: theme.spineInk,
+                  background: st.spineBg,
+                  color: st.spineInk,
                 }}
               >
-                <span
-                  className="rbs-spine-dot"
-                  style={{ background: r.abnormal > 0 || r.urgent ? '#fbbf24' : theme.dot }}
-                  aria-hidden="true"
-                />
+                <span className="rbs-spine-ic" aria-hidden="true">
+                  {r.urgent ? '⚠️' : r.abnormal > 0 ? '🔸' : st.icon}
+                </span>
                 <span className="rbs-spine-title">{r.title}</span>
-                <span className="rbs-spine-count">{r.abnormal > 0 ? `${r.abnormal} 异常` : `${r.items} 项`}</span>
               </span>
             </button>
           );
         })}
       </section>
 
-      {/* 两段式展开：点击书脊后丝滑立起为居中封面预览卡（1:1 复刻视频 00:08） */}
+      {/* 两段式展开：点击书脊丝滑翻平为 Cubbi 同款大封面预览卡（00:08） */}
       {selected &&
         createPortal(
           <div
@@ -195,17 +189,17 @@ export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps)
                 <button
                   type="button"
                   className="rbs-preview-card"
-                  style={{ background: selected.theme.coverBg }}
                   onClick={() => {
                     const target = selected.report;
                     setSelected(null);
                     onOpenReport(target);
                   }}
                 >
-                  <div className="rbs-pc-sheen" aria-hidden="true" />
+                  <img src={selected.style.img} alt="" className="rbs-pc-img" draggable={false} />
+                  <span className="rbs-pc-vignette" aria-hidden="true" />
+
                   <div className="rbs-pc-top">
-                    <span className="rbs-pc-pill" style={{ color: selected.theme.accent }}>
-                      <Sparkles size={12} strokeWidth={2.2} aria-hidden="true" />
+                    <span className="rbs-pc-pill">
                       {dayText(selected.report.report_date ?? selected.report.created_at)}
                     </span>
                     <span className="rbs-pc-status">
@@ -213,7 +207,7 @@ export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps)
                         ? '建议尽快就医'
                         : selected.report.abnormal > 0
                           ? `${selected.report.abnormal} 项异常`
-                          : '未见异常'}
+                          : '指标正常'}
                     </span>
                   </div>
 
@@ -221,7 +215,7 @@ export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps)
                     <h2 className="rbs-pc-title">{selected.report.title}</h2>
                     {selected.report.hospital && (
                       <p className="rbs-pc-hosp">
-                        <Hospital size={14} strokeWidth={2} aria-hidden="true" />
+                        <Hospital size={13} strokeWidth={2.1} aria-hidden="true" />
                         {selected.report.hospital}
                       </p>
                     )}
@@ -229,7 +223,7 @@ export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps)
 
                   {selected.report.abnormal_names.length > 0 ? (
                     <div className="rbs-pc-chips">
-                      {selected.report.abnormal_names.slice(0, 4).map((name) => (
+                      {selected.report.abnormal_names.slice(0, 3).map((name) => (
                         <span key={name} className="rbs-pc-chip">
                           {name}
                         </span>
@@ -237,7 +231,7 @@ export function ReportBookShelf({ reports, onOpenReport }: ReportBookShelfProps)
                     </div>
                   ) : (
                     <div className="rbs-pc-chips">
-                      <span className="rbs-pc-chip is-ok">全部 {selected.report.items} 项指标平稳</span>
+                      <span className="rbs-pc-chip">全部 {selected.report.items} 项指标平稳</span>
                     </div>
                   )}
                 </button>

@@ -1,174 +1,111 @@
-/* 1:1 复刻 Cubbi 3D 透视报告档案书架 + 两段式翻平封面预览 */
+/* 1:1 复刻 Cubbi 紧致 3D 透视书架 + 随滚动实时俯仰 + 超薄精装书脊 + 两段式翻平预览 */
 
 .rbs-shelf {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 6px 8px 18px;
-  perspective: 960px;
-  perspective-origin: 50% 42%;
+  padding: 18px 10px 28px;
 }
 
 .rbs-slab {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  display: block;
   width: 100%;
-  max-width: 356px;
-  margin-top: -12px;
+  max-width: 344px;
+  height: 76px;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
-  text-align: left;
   cursor: pointer;
   z-index: var(--rbs-z, 1);
-  transform-style: preserve-3d;
+  opacity: var(--rbs-op, 1);
+  transform: scale(var(--rbs-sc, 1));
+  transform-origin: center bottom;
   -webkit-appearance: none;
   appearance: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.24s cubic-bezier(0.28, 0.84, 0.42, 1);
-  animation: rbs-slab-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--rbs-i, 0) * 42ms);
-}
-
-.rbs-slab:first-child {
-  margin-top: 0;
+  will-change: transform, opacity;
+  transition: transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .rbs-slab:active {
-  transform: translateY(-4px) scale(0.985);
+  transform: scale(calc(var(--rbs-sc, 1) * 0.975)) translateY(-2px);
 }
 
-@keyframes rbs-slab-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* 3D 倾斜顶面封面 */
+/* 满幅摄影精装顶面：通过共享透视随滚动实时俯仰（76deg -> 42deg） */
 .rbs-top {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 92px;
-  padding: 12px 18px 10px;
-  box-sizing: border-box;
-  border-radius: 12px 12px 2px 2px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  height: 112px;
   overflow: hidden;
+  border-radius: 3px 3px 0 0;
+  background: #e5e5ea;
   transform-origin: bottom center;
-  transform: perspective(680px) rotateX(56deg) scaleX(0.965);
+  transform: perspective(560px) rotateX(var(--rbs-tilt, 60deg));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -8px 16px rgba(0, 0, 0, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.22);
   pointer-events: none;
+  will-change: transform;
+}
+
+.rbs-top-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .rbs-top-sheen {
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.08) 44%, transparent 72%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(0, 0, 0, 0.04) 52%, rgba(0, 0, 0, 0.22) 100%);
   pointer-events: none;
 }
 
-.rbs-top-grid {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px);
-  background-size: 14px 14px;
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.rbs-top-meta {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.rbs-top-date {
-  color: rgba(15, 23, 42, 0.52);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.rbs-top-hosp {
-  position: relative;
-  z-index: 1;
-  font-size: 13px;
-  font-weight: 650;
-  color: rgba(15, 23, 42, 0.72);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rbs-top-foot {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(15, 23, 42, 0.54);
-}
-
-/* 正面立体书脊 */
+/* 超薄精装书脊（1:1 复刻 Cubbi 约 19px 利落棱边） */
 .rbs-spine {
-  position: relative;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 30px;
-  padding: 0 14px;
-  border-radius: 3px 3px 7px 7px;
+  gap: 5px;
+  height: 19px;
+  padding: 0 12px;
+  border-radius: 1px 1px 3px 3px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.24),
-    0 12px 22px -6px rgba(15, 23, 42, 0.24),
-    0 4px 8px -2px rgba(15, 23, 42, 0.12);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.34),
+    0 10px 18px -4px rgba(15, 23, 42, 0.34),
+    0 3px 6px -1px rgba(15, 23, 42, 0.18);
 }
 
-.rbs-spine-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+.rbs-spine-ic {
+  font-size: 10px;
+  line-height: 1;
   flex: none;
-  box-shadow: 0 0 6px currentColor;
 }
 
 .rbs-spine-title {
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 660;
-  letter-spacing: -0.01em;
+  line-height: 1;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 72%;
+  max-width: 84%;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.24);
 }
 
-.rbs-spine-count {
-  font-size: 11px;
-  font-weight: 600;
-  opacity: 0.72;
-  font-variant-numeric: tabular-nums;
-  flex: none;
-}
-
-/* ---------- 两段式展开预览浮层（1:1 复刻视频 00:08） ---------- */
+/* ---------- 两段式翻平预览浮层（1:1 复刻 Cubbi 00:08） ---------- */
 .rbs-overlay {
   position: fixed;
   inset: 0;
@@ -177,7 +114,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  animation: rbs-fade-in 0.24s ease both;
+  animation: rbs-fade-in 0.22s ease both;
 }
 
 .rbs-backdrop {
@@ -185,9 +122,9 @@
   inset: 0;
   border: 0;
   padding: 0;
-  background: rgba(242, 243, 246, 0.84);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
-  backdrop-filter: blur(28px) saturate(185%);
+  background: rgba(236, 238, 242, 0.82);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  backdrop-filter: blur(30px) saturate(185%);
   cursor: pointer;
 }
 
@@ -200,7 +137,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 12px) 20px calc(24px + var(--safe-b, 0px));
+  padding: calc(var(--top, env(safe-area-inset-top, 0px)) + 12px) 22px calc(24px + var(--safe-b, 0px));
   box-sizing: border-box;
   pointer-events: none;
 }
@@ -245,8 +182,8 @@
   height: 32px;
   padding: 0 13px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  color: #3a3a3c;
+  background: rgba(255, 255, 255, 0.82);
+  color: #2c2c2e;
   font-size: 12.5px;
   font-weight: 620;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
@@ -258,36 +195,36 @@
   align-items: center;
   justify-content: center;
   perspective: 1100px;
-  padding: 16px 0;
+  padding: 14px 0;
 }
 
 .rbs-preview-card {
   position: relative;
   width: 100%;
-  max-width: 326px;
-  aspect-ratio: 1 / 1.06;
-  padding: 22px;
+  max-width: 318px;
+  aspect-ratio: 1 / 1;
+  padding: 20px;
   box-sizing: border-box;
   border: 0;
-  border-radius: 26px;
+  border-radius: 20px;
   text-align: left;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  background: #1c1c1e;
   box-shadow:
-    0 28px 60px rgba(15, 23, 42, 0.18),
-    0 6px 18px rgba(15, 23, 42, 0.08),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.82);
+    0 28px 60px rgba(15, 23, 42, 0.28),
+    0 8px 20px rgba(15, 23, 42, 0.14);
   cursor: pointer;
   transform-origin: center center;
-  animation: rbs-card-flip 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rbs-card-flip 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes rbs-card-flip {
   from {
     opacity: 0;
-    transform: translateY(44px) rotateX(54deg) scale(0.84);
+    transform: translateY(48px) rotateX(58deg) scale(0.84);
   }
   to {
     opacity: 1;
@@ -295,10 +232,19 @@
   }
 }
 
-.rbs-pc-sheen {
+.rbs-pc-img {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 255, 255, 0.06) 48%, transparent 78%);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rbs-pc-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.26) 46%, rgba(0, 0, 0, 0.54) 100%);
   pointer-events: none;
 }
 
@@ -312,48 +258,51 @@
 }
 
 .rbs-pc-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  font-size: 12px;
-  font-weight: 680;
+  background: rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
 .rbs-pc-status {
   font-size: 12px;
   font-weight: 650;
-  color: rgba(15, 23, 42, 0.68);
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
 .rbs-pc-center {
   position: relative;
   z-index: 1;
   text-align: center;
-  padding: 0 4px;
+  padding: 0 6px;
 }
 
 .rbs-pc-title {
   margin: 0;
-  font-size: 24px;
-  font-weight: 760;
-  line-height: 1.28;
+  font-size: 25px;
+  font-weight: 780;
+  line-height: 1.24;
   letter-spacing: -0.02em;
-  color: #111114;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.42);
 }
 
 .rbs-pc-hosp {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 560;
-  color: rgba(17, 17, 20, 0.64);
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.36);
 }
 
 .rbs-pc-chips {
@@ -366,16 +315,14 @@
 }
 
 .rbs-pc-chip {
-  padding: 5px 11px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.76);
-  color: #1f2937;
-  font-size: 12px;
+  background: rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-size: 11.5px;
   font-weight: 600;
-}
-
-.rbs-pc-chip.is-ok {
-  color: #047857;
 }
 
 .rbs-preview-foot {
@@ -425,7 +372,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rbs-slab,
   .rbs-overlay,
   .rbs-preview-card {
     animation: none !important;
