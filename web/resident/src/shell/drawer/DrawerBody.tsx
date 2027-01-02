@@ -74,6 +74,26 @@ interface Notice {
   go?: () => void;
 }
 
+const CONV_BADGE_TONES = [
+  { border: '#d96b38', bg: '#fff4ee' },
+  { border: '#e04894', bg: '#fff0f7' },
+  { border: '#2e9e66', bg: '#eefaf3' },
+  { border: '#6c8eef', bg: '#f0f5ff' },
+  { border: '#c4962c', bg: '#fdf8eb' },
+  { border: '#8b5cf6', bg: '#f5f2ff' },
+] as const;
+
+function convGroupLabel(iso: string | undefined): string {
+  if (!iso) return '更早';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '更早';
+  const now = new Date();
+  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) {
+    return '今天';
+  }
+  return `${d.getFullYear()}`;
+}
+
 type Loaded<T> = T | { error: string } | null;
 const errOf = (e: unknown) => ({ error: e instanceof ApiError ? e.message : String(e) });
 
@@ -110,9 +130,10 @@ export default function DrawerBody({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [pullY, setPullY] = useState(0);
+  const [pullUpY, setPullUpY] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const pullStartRef = useRef<{ y: number; active: boolean } | null>(null);
+  const pullStartRef = useRef<{ y: number; edge: 'top' | 'bottom' | 'both' } | null>(null);
   const holdTimerRef = useRef<number | null>(null);
   const holdTriggeredRef = useRef(false);
   const activeConvId = getActiveButlerSessionId();
@@ -222,6 +243,7 @@ export default function DrawerBody({
 
   const enterSearch = useCallback(() => {
     setPullY(0);
+    setPullUpY(0);
     setSearchOpen(true);
     onSearchModeChange?.(true);
     window.setTimeout(() => searchInputRef.current?.focus(), 90);
@@ -231,6 +253,7 @@ export default function DrawerBody({
     setSearchOpen(false);
     setSearchQuery('');
     setPullY(0);
+    setPullUpY(0);
     onSearchModeChange?.(false);
     searchInputRef.current?.blur();
   }, [onSearchModeChange]);
@@ -245,6 +268,7 @@ export default function DrawerBody({
       setSearchOpen(false);
       setSearchQuery('');
       setPullY(0);
+      setPullUpY(0);
       onSearchModeChange?.(false);
     }
   }, [open, searchOpen, onSearchModeChange]);
@@ -252,30 +276,41 @@ export default function DrawerBody({
   const handlePullStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (searchOpen || e.touches.length !== 1) return;
     const scroller = bodyRef.current;
-    if (!scroller || scroller.scrollTop > 1) return;
-    pullStartRef.current = { y: e.touches[0].clientY, active: true };
+    if (!scroller) return;
+    const atTop = scroller.scrollTop <= 1;
+    const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+    if (!atTop && !atBottom) return;
+    pullStartRef.current = {
+      y: e.touches[0].clientY,
+      edge: atTop && atBottom ? 'both' : atTop ? 'top' : 'bottom',
+    };
   };
 
   const handlePullMove = (e: React.TouchEvent<HTMLDivElement>) => {
     const st = pullStartRef.current;
-    if (!st?.active || searchOpen || e.touches.length !== 1) return;
+    if (!st || searchOpen || e.touches.length !== 1) return;
     const dy = e.touches[0].clientY - st.y;
-    if (dy <= 0) {
+    if (dy > 0 && (st.edge === 'top' || st.edge === 'both')) {
+      setPullY(Math.min(72, dy * 0.48));
+      if (pullUpY !== 0) setPullUpY(0);
+    } else if (dy < 0 && (st.edge === 'bottom' || st.edge === 'both')) {
+      setPullUpY(Math.min(72, -dy * 0.48));
       if (pullY !== 0) setPullY(0);
-      return;
+    } else {
+      if (pullY !== 0) setPullY(0);
+      if (pullUpY !== 0) setPullUpY(0);
     }
-    const damped = Math.min(72, dy * 0.48);
-    setPullY(damped);
   };
 
   const handlePullEnd = () => {
     const st = pullStartRef.current;
     pullStartRef.current = null;
-    if (!st?.active) return;
-    if (pullY >= 42) {
+    if (!st) return;
+    if (pullY >= 40 || pullUpY >= 40) {
       enterSearch();
     } else {
       setPullY(0);
+      setPullUpY(0);
     }
   };
 
@@ -466,10 +501,21 @@ export default function DrawerBody({
   const pinnedConvs = filteredConvs ? filteredConvs.filter((c) => pinnedIds.includes(c.id)) : [];
   const normalConvs = filteredConvs ? filteredConvs.filter((c) => !pinnedIds.includes(c.id)) : [];
   const visibleNormalConvs = showAllConvs || q ? normalConvs : normalConvs.slice(0, 8);
+  const groupedNormalConvs = useMemo(() => {
+    const map = new Map<string, ButlerConversation[]>();
+    for (const c of visibleNormalConvs) {
+      const label = convGroupLabel(c.updated_at || c.created_at);
+      const bucket = map.get(label);
+      if (bucket) bucket.push(c);
+      else map.set(label, [c]);
+    }
+    return [...map.entries()].map(([label, items]) => ({ label, items }));
+  }, [visibleNormalConvs]);
 
   const renderConvRow = (c: ButlerConversation, pinned: boolean) => {
     const isOn = atHome && activeConvId === c.id;
     const menuOpen = menuConvId === c.id;
+    const tone = CONV_BADGE_TONES[Math.abs(c.id) % CONV_BADGE_TONES.length];
     return (
       <div key={c.id} className={`gd-chat-row${isOn ? ' is-on' : ''}`}>
         <button
@@ -495,6 +541,11 @@ export default function DrawerBody({
             openConv(c.id);
           }}
         >
+          <span
+            className="gd-chat-badge"
+            style={{ borderColor: tone.border, background: tone.bg }}
+            aria-hidden="true"
+          />
           <span className="gd-chat-title">{c.title || '新会话'}</span>
         </button>
         {menuOpen && (
@@ -521,8 +572,10 @@ export default function DrawerBody({
     );
   };
 
-  const pullProgress = Math.min(1, pullY / 44);
+  const pullProgress = Math.min(1, pullY / 42);
   const chevronBend = 4 + pullProgress * 5.5;
+  const pullUpProgress = Math.min(1, pullUpY / 42);
+  const chevronUpBend = 9.5 - pullUpProgress * 5.5;
 
   return (
     <div className={`gd-shell${searchOpen ? ' is-search-open' : ''}`}>
@@ -631,6 +684,7 @@ export default function DrawerBody({
                 <span>更多</span>
               </button>
             </nav>
+            <div className="gd-top-divider" />
           </div>
         </div>
 
@@ -781,29 +835,34 @@ export default function DrawerBody({
                 <div className="gd-chat-list">{pinnedConvs.map((c) => renderConvRow(c, true))}</div>
               </section>
             )}
-            <section className="gd-chat-sec" aria-label="最近对话">
-              <div className="gd-chat-label">最近</div>
-              {visibleNormalConvs.length > 0 ? (
-                <div className="gd-chat-list">
-                  {visibleNormalConvs.map((c) => renderConvRow(c, false))}
-                  {!q && normalConvs.length > 8 && (
-                    <button type="button" className="gd-chat-more" onClick={() => setShowAllConvs((v) => !v)}>
-                      {showAllConvs ? (
-                        <>
-                          收起 <ChevronUp size={14} />
-                        </>
-                      ) : (
-                        <>
-                          展开更多 ({normalConvs.length - 8}) <ChevronDown size={14} />
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              ) : pinnedConvs.length === 0 ? (
+            {groupedNormalConvs.length > 0 ? (
+              groupedNormalConvs.map((grp, gIdx) => (
+                <section key={grp.label} className="gd-chat-sec" aria-label={grp.label}>
+                  <div className="gd-chat-label">{grp.label}</div>
+                  <div className="gd-chat-list">
+                    {grp.items.map((c) => renderConvRow(c, false))}
+                    {gIdx === groupedNormalConvs.length - 1 && !q && normalConvs.length > 8 && (
+                      <button type="button" className="gd-chat-more" onClick={() => setShowAllConvs((v) => !v)}>
+                        {showAllConvs ? (
+                          <>
+                            收起 <ChevronUp size={14} />
+                          </>
+                        ) : (
+                          <>
+                            展开更多 ({normalConvs.length - 8}) <ChevronDown size={14} />
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </section>
+              ))
+            ) : pinnedConvs.length === 0 ? (
+              <section className="gd-chat-sec" aria-label="最近对话">
+                <div className="gd-chat-label">今天</div>
                 <p className="gd-chat-empty">{q ? '没有匹配的聊天记录' : '还没有历史聊天，点下方「新建」开始'}</p>
-              ) : null}
-            </section>
+              </section>
+            ) : null}
           </>
         ) : (
           <section className="gd-chat-sec" aria-label="加载对话">
@@ -893,6 +952,26 @@ export default function DrawerBody({
             )}
           </>
         )}
+
+        {/* 底部上拉唤起搜索指示器 */}
+        <div
+          className={`gd-pull-indicator is-bottom${pullUpY > 2 ? ' is-pulling' : ''}`}
+          style={{
+            height: pullUpY > 2 ? `${Math.round(pullUpY * 0.65)}px` : '0px',
+            opacity: pullUpProgress,
+          }}
+          aria-hidden="true"
+        >
+          <svg width="36" height="14" viewBox="0 0 36 14" fill="none">
+            <path
+              d={`M 6 9.5 L 18 ${chevronUpBend.toFixed(1)} L 30 9.5`}
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
 
         <div className="gd-pad-dock" />
       </div>

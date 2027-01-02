@@ -17,7 +17,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  background: linear-gradient(180deg, #f8f9fb 0%, #ffffff 36%, #f8f9fb 100%);
+  background: #ffffff;
   will-change: transform;
   color: var(--gd-l1);
   font-family:
@@ -112,26 +112,31 @@
   transform: scale(0.86) translateX(-8px);
 }
 
-/* 右上角圆形放大镜 ↔ 全宽圆角搜索胶囊丝滑形变 */
+/* 右上角纯白描边微阴影圆形放大镜 ↔ 全宽纯白圆角搜索胶囊丝滑形变（1:1 复刻视频） */
 .gd-morph-srch {
   position: relative;
   display: flex;
   align-items: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
-  background: #f2f2f7;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.085);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.055);
   overflow: hidden;
   transition:
     width 0.38s cubic-bezier(0.28, 0.84, 0.42, 1),
     height 0.32s cubic-bezier(0.28, 0.84, 0.42, 1),
-    background-color 0.22s ease;
+    background-color 0.22s ease,
+    box-shadow 0.28s ease;
 }
 
 .gd-morph-srch.is-open {
   width: 100%;
-  height: 40px;
-  background: #f2f2f7;
+  height: 44px;
+  background: #fafafa;
+  border-color: rgba(0, 0, 0, 0.09);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.045);
 }
 
 .gd-morph-trigger {
@@ -143,7 +148,7 @@
   border: 0;
   padding: 0;
   background: transparent;
-  color: #3c3c43;
+  color: #1c1c1e;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
@@ -266,6 +271,23 @@
 .gd-search-fold-inner {
   overflow: hidden;
   min-height: 0;
+}
+
+.gd-top-divider {
+  height: 1px;
+  margin: 10px 20px 2px;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.gd-chat-badge {
+  flex: none;
+  width: 18px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1.8px solid #d96b38;
+  background: #fff4ee;
+  margin-right: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .gd-dock-fade.is-hidden {
@@ -884,9 +906,9 @@
     transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   background: linear-gradient(
     to top,
-    rgba(248, 249, 251, 0.96) 38%,
-    rgba(248, 249, 251, 0.72) 68%,
-    rgba(248, 249, 251, 0) 100%
+    rgba(255, 255, 255, 0.98) 42%,
+    rgba(255, 255, 255, 0.8) 72%,
+    rgba(255, 255, 255, 0) 100%
   );
 }
 .gd-dock-fade.is-hidden * {
