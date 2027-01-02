@@ -1529,16 +1529,76 @@
   padding: 0 22px calc(24px + var(--safe-b, 0px));
 }
 
-.bd-apple-hero.is-sheet {
-  margin-top: 2px;
-  margin-bottom: 18px;
+.bd-welcome-btn.is-enter {
+  height: 54px;
+  border-radius: 18px;
+  background: #111114;
+  color: #ffffff;
+  font-size: 16.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 24px rgba(17, 17, 20, 0.14);
 }
 
-.bd-apple-card.is-sheet {
+.bd-welcome-btn.is-enter:active {
+  background: #2c2c2e;
+  transform: scale(0.975);
+}
+
+.bd-login-sheet .bd-apple-hero.is-sheet {
+  margin: 4px 0 20px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.bd-login-sheet .bd-apple-hero.is-sheet h1 {
+  font-size: 26px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  color: #111114;
+}
+
+.bd-login-sheet .bd-apple-hero.is-sheet p {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #8e8e93;
+}
+
+.bd-login-sheet .bd-apple-card.is-sheet {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  gap: 16px;
+}
+
+.bd-login-sheet .bd-apple-input-box {
+  height: 54px;
+  border-radius: 18px;
+  background: #f2f2f5;
+  border: 1px solid transparent;
   box-shadow: none;
-  border: 0;
-  padding: 0;
-  background: transparent;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.22s ease;
+}
+
+.bd-login-sheet .bd-apple-input-box:focus-within {
+  background: #f0f0f4;
+  border-color: rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.bd-login-sheet .bd-apple-cta {
+  height: 54px;
+  border-radius: 18px;
+  font-size: 16.5px;
+  font-weight: 650;
 }
 
 @media (prefers-reduced-motion: reduce) {

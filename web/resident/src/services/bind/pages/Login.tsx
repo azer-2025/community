@@ -282,14 +282,8 @@ export default function Login() {
           </div>
 
           <div className="bd-welcome-actions">
-            <button type="button" className="bd-welcome-btn" onClick={() => openAuth('sms')}>
-              <Smartphone size={18} strokeWidth={2.1} aria-hidden="true" />
-              <span>手机号验证码登录</span>
-            </button>
-
-            <button type="button" className="bd-welcome-btn" onClick={() => openAuth('password')}>
-              <Lock size={17} strokeWidth={2.1} aria-hidden="true" />
-              <span>账号密码登录</span>
+            <button type="button" className="bd-welcome-btn is-enter" onClick={() => openAuth('sms')}>
+              <span>进入社区</span>
             </button>
 
             <footer className="bd-welcome-footer">
@@ -298,15 +292,6 @@ export default function Login() {
                 <Link className="bd-welcome-inline-link" to={`${BIND_PATH}${query}`}>
                   绑定真实房号
                 </Link>
-                {canEnterDemo && demoAvailable && (
-                  <>
-                    {' '}
-                    或{' '}
-                    <a className="bd-welcome-inline-link" href="/api/dev/demo-login">
-                      演示账号体验
-                    </a>
-                  </>
-                )}
               </span>
               <span className="bd-welcome-icp">
                 武汉灵思芯创科技有限公司 ·{' '}
@@ -590,11 +575,6 @@ export default function Login() {
                     <Link className="bd-apple-sublink" to={`${BIND_PATH}${query}`}>
                       绑定真实房号 / 核验住户身份
                     </Link>
-                    {canEnterDemo && demoAvailable && (
-                      <a className="bd-apple-sublink is-muted" href="/api/dev/demo-login">
-                        使用演示账号快速体验
-                      </a>
-                    )}
                   </div>
                 )}
 
