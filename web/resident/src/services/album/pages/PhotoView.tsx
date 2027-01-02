@@ -1,6 +1,5 @@
 import {
   BookHeart,
-  Check,
   ChevronLeft,
   Columns2,
   Download,
@@ -11,7 +10,15 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { type TouchEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type PointerEvent as RPointerEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorState, Spinner, useLoad, useTitle, useToast } from '../../../components';
 import { deletePhoto, FIX_NAMES, type FixKind, formatSize, formatTime, getPage, getPhoto } from '../api';
@@ -19,14 +26,50 @@ import { Sheet } from '../sheet';
 import { AddExistingPhoto } from './Collections';
 import { Compare } from './Compare';
 import { FixSheet } from './FixSheet';
-import { AlbumGlassMenu, type AlbumMenuItem, avatarTone } from './PotluckUi';
+import { AlbumGlassMenu, type AlbumMenuItem } from './PotluckUi';
 
 interface StripItem {
   id: number;
   thumb: string;
+  taken_at?: string | null;
+  uploaded_at?: string;
 }
 
-/** 1:1 复刻视频暗黑 OLED 全屏大图 + 底部胶片缩略图条 + Save 变形按钮 + 左右滑动切换 */
+const SUB_TICKS = 3; // 每张照片之间 3 根刻度线（1 主刻度 + 2 次刻度）
+const TICK_GAP = 12; // 刻度间距 px
+const STEP_PX = SUB_TICKS * TICK_GAP; // 每张照片对应的标尺位移 px
+
+function parsePhotoDateParts(iso?: string | null): { date: string; time: string; dayKey: string } {
+  if (!iso) return { date: '最近', time: '00:00', dayKey: '' };
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { date: '最近', time: '00:00', dayKey: '' };
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return {
+    date: `${m}月${day}日`,
+    time: `${hh}:${mm}`,
+    dayKey: `${d.getFullYear()}-${m}-${day}`,
+  };
+}
+
+function clamp(v: number, lo: number, hi: number) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function smoothstep(t: number) {
+  const c = clamp(t, 0, 1);
+  return c * c * (3 - 2 * c);
+}
+
+/**
+ * 1:1 复刻视频纯白极简照片浏览页：
+ * - 居中标题 + 照片数/天数副标题，左上角极简返回，右上角轻透菜单
+ * - 中央大圆角主图 + 左右窄条预览胶囊（拖动/滑尺时丝滑伸缩变形 + 速度动态模糊）
+ * - 居中场景/瞬间标题
+ * - 底部纯黑时间胶囊 + 居中黑色指针 + 可拖拽滚动的波峰刻度标尺
+ */
 export default function PhotoView() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -37,12 +80,69 @@ export default function PhotoView() {
   const [loadedPhoto, reload, error] = useLoad(() => getPhoto(id), [id]);
   const [strip, setStrip] = useState<StripItem[]>(() => locState?.strip ?? []);
   const [cachedPhoto, setCachedPhoto] = useState<typeof loadedPhoto>(undefined);
+
   useEffect(() => {
-    if (loadedPhoto) setCachedPhoto(loadedPhoto);
+    if (!loadedPhoto) return;
+    setCachedPhoto(loadedPhoto);
+    setStrip((prev) => {
+      if (prev.length === 0) {
+        return [
+          {
+            id: loadedPhoto.id,
+            thumb: loadedPhoto.thumb,
+            taken_at: loadedPhoto.taken_at,
+            uploaded_at: loadedPhoto.uploaded_at,
+          },
+        ];
+      }
+      let changed = false;
+      const next = prev.map((it) => {
+        if (String(it.id) !== String(loadedPhoto.id)) return it;
+        if (it.taken_at === loadedPhoto.taken_at && it.uploaded_at === loadedPhoto.uploaded_at) return it;
+        changed = true;
+        return { ...it, taken_at: loadedPhoto.taken_at, uploaded_at: loadedPhoto.uploaded_at };
+      });
+      return changed ? next : prev;
+    });
   }, [loadedPhoto]);
+
+  // 拉取相册时间线补全相邻照片与拍摄时间（即使从缩略图带入 strip 也补齐时间字段）
+  useEffect(() => {
+    const needMeta = strip.length <= 1 || strip.some((s) => !s.uploaded_at && !s.taken_at);
+    if (!needMeta) return;
+    let cancelled = false;
+    void getPage(null)
+      .then((page) => {
+        if (cancelled || page.items.length === 0) return;
+        const byId = new Map(page.items.map((p) => [p.id, p]));
+        setStrip((prev) => {
+          if (prev.length <= 1) {
+            return page.items.map((p) => ({
+              id: p.id,
+              thumb: p.thumb,
+              taken_at: p.taken_at,
+              uploaded_at: p.uploaded_at,
+            }));
+          }
+          return prev.map((it) => {
+            const hit = byId.get(it.id);
+            return hit ? { ...it, taken_at: hit.taken_at, uploaded_at: hit.uploaded_at } : it;
+          });
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [strip.length, strip.some]);
+
   const photo = loadedPhoto ?? cachedPhoto;
   const activeStripItem = strip.find((s) => String(s.id) === String(id));
-  const [dir, setDir] = useState<'next' | 'prev' | ''>(() => locState?.dir ?? '');
+  const curIdx = useMemo(() => {
+    const idx = strip.findIndex((s) => String(s.id) === String(id));
+    return Math.max(idx, 0);
+  }, [strip, id]);
+
   const [full, setFull] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
@@ -53,28 +153,96 @@ export default function PhotoView() {
   const [fixing, setFixing] = useState<FixKind | null>(null);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const touchX = useRef<number | null>(null);
-  const stripRef = useRef<HTMLElement | null>(null);
-  const activeThumb = useRef<HTMLButtonElement | null>(null);
-  const stripReady = useRef(false);
+
+  // 连续浮点位置 pos（0 .. strip.length - 1）与实时速度模糊
+  const [pos, setPos] = useState(curIdx);
+  const [blurPx, setBlurPx] = useState(0);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [stageW, setStageW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 390));
+
+  const posRef = useRef(curIdx);
+  const velRef = useRef(0);
+  const draggingRef = useRef(false);
+  const dragModeRef = useRef<'ruler' | 'carousel' | null>(null);
+  const dragStartXRef = useRef(0);
+  const dragStartPosRef = useRef(0);
+  const lastMoveTimeRef = useRef(0);
+  const lastMovePosRef = useRef(0);
+  const springRafRef = useRef<number | null>(null);
+  const blurDecayRef = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
   useTitle('照片');
 
-  // 若直接通过链接进入，拉取一页照片作为底部胶片条
+  // 监听视口宽度，精确计算主图与两侧窄条布局
   useEffect(() => {
-    if (strip.length > 0) return;
-    let cancelled = false;
-    void getPage(null)
-      .then((page) => {
-        if (!cancelled && page.items.length > 0) {
-          setStrip(page.items.map((p) => ({ id: p.id, thumb: p.thumb })));
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
+    const update = () => {
+      const w = stageRef.current?.clientWidth || window.innerWidth || 390;
+      setStageW(w);
     };
-  }, [strip.length]);
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  const stopSpring = useCallback(() => {
+    if (springRafRef.current !== null) {
+      window.cancelAnimationFrame(springRafRef.current);
+      springRafRef.current = null;
+    }
+  }, []);
+
+  // 弹簧动画滑向目标索引
+  const animateTo = useCallback(
+    (targetIdx: number) => {
+      stopSpring();
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        posRef.current = targetIdx;
+        setPos(targetIdx);
+        setBlurPx(0);
+        return;
+      }
+
+      let lastT = performance.now();
+      const tick = (now: number) => {
+        const dt = Math.min(0.032, (now - lastT) / 1000);
+        lastT = now;
+        const stiffness = 210;
+        const damping = 26;
+        const diff = targetIdx - posRef.current;
+        const acc = diff * stiffness - velRef.current * damping;
+        velRef.current += acc * dt;
+        posRef.current += velRef.current * dt;
+
+        const speed = Math.abs(velRef.current);
+        setPos(posRef.current);
+        setBlurPx(speed > 0.35 ? Math.min(6.5, (speed - 0.35) * 0.9) : 0);
+
+        if (Math.abs(diff) < 0.002 && speed < 0.01) {
+          posRef.current = targetIdx;
+          velRef.current = 0;
+          setPos(targetIdx);
+          setBlurPx(0);
+          springRafRef.current = null;
+          return;
+        }
+        springRafRef.current = window.requestAnimationFrame(tick);
+      };
+      springRafRef.current = window.requestAnimationFrame(tick);
+    },
+    [stopSpring],
+  );
+
+  // 路由切换 curIdx 时同步弹簧位置
+  useEffect(() => {
+    if (draggingRef.current) return;
+    if (Math.abs(posRef.current - curIdx) > 0.001) {
+      animateTo(curIdx);
+    }
+  }, [curIdx, animateTo]);
+
+  useEffect(() => () => stopSpring(), [stopSpring]);
 
   const peer = photo?.source
     ? { id: photo.source.id, thumb: photo.source.thumb, mode: 'is-derived' as const }
@@ -88,18 +256,7 @@ export default function PhotoView() {
     setImgFailed(false);
     setComparing(false);
     setPeerUrl('');
-    setSaved(false);
   }, [id]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: center active thumb without layout reflow jitter
-  useEffect(() => {
-    const scroller = stripRef.current;
-    const btn = activeThumb.current;
-    if (!scroller || !btn) return;
-    const target = btn.offsetLeft + btn.offsetWidth / 2 - scroller.clientWidth / 2;
-    scroller.scrollTo({ left: Math.max(0, target), behavior: stripReady.current ? 'smooth' : 'auto' });
-    stripReady.current = true;
-  }, [id, strip.length]);
 
   useEffect(() => {
     if (!comparing || !peer) return;
@@ -121,44 +278,98 @@ export default function PhotoView() {
     else navigate('/s/album/?tab=timeline', { replace: true });
   }, [navigate]);
 
-  const curIdx = strip.findIndex((s) => String(s.id) === String(id));
   const jumpTo = useCallback(
     (targetIdx: number) => {
-      const target = strip[targetIdx];
-      if (!target || String(target.id) === String(id)) return;
-      const nextDir = targetIdx > curIdx ? 'next' : 'prev';
-      setDir(nextDir);
+      const clamped = clamp(targetIdx, 0, Math.max(0, strip.length - 1));
+      const target = strip[clamped];
+      if (!target) return;
+      animateTo(clamped);
+      if (String(target.id) === String(id)) return;
+      const nextDir = clamped > curIdx ? 'next' : 'prev';
       navigate(`/s/album/photo/${target.id}`, { replace: true, state: { strip, dir: nextDir } });
     },
-    [strip, id, curIdx, navigate],
+    [strip, id, curIdx, navigate, animateTo],
   );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') back();
-      else if (e.key === 'ArrowRight' && curIdx >= 0 && curIdx < strip.length - 1) jumpTo(curIdx + 1);
+      else if (e.key === 'ArrowRight' && curIdx < strip.length - 1) jumpTo(curIdx + 1);
       else if (e.key === 'ArrowLeft' && curIdx > 0) jumpTo(curIdx - 1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [back, curIdx, strip.length, jumpTo]);
 
-  const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
-    if (comparing) return;
-    touchX.current = e.touches[0]?.clientX ?? null;
+  // 手势拖拽：支持底部标尺拖拽（向相反方向拉动）与主图区左右滑动
+  const startDrag = (mode: 'ruler' | 'carousel', e: RPointerEvent<HTMLElement>) => {
+    if (comparing || strip.length <= 1) return;
+    stopSpring();
+    draggingRef.current = true;
+    dragModeRef.current = mode;
+    dragStartXRef.current = e.clientX;
+    dragStartPosRef.current = posRef.current;
+    lastMoveTimeRef.current = performance.now();
+    lastMovePosRef.current = posRef.current;
+    velRef.current = 0;
+    setScrubbing(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
-  const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
-    if (comparing || touchX.current === null) return;
-    const endX = e.changedTouches[0]?.clientX ?? touchX.current;
-    const dx = endX - touchX.current;
-    touchX.current = null;
-    if (dx < -48 && curIdx >= 0 && curIdx < strip.length - 1) jumpTo(curIdx + 1);
-    else if (dx > 48 && curIdx > 0) jumpTo(curIdx - 1);
+
+  const moveDrag = (e: RPointerEvent<HTMLElement>) => {
+    if (!draggingRef.current || !dragModeRef.current) return;
+    const dx = e.clientX - dragStartXRef.current;
+    const maxIdx = Math.max(0, strip.length - 1);
+    const scale = dragModeRef.current === 'ruler' ? STEP_PX : Math.max(180, stageW * 0.62);
+    const raw = dragStartPosRef.current - dx / scale;
+    // 边缘微阻尼橡皮筋
+    let next = raw;
+    if (raw < 0) next = raw * 0.28;
+    else if (raw > maxIdx) next = maxIdx + (raw - maxIdx) * 0.28;
+
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - lastMoveTimeRef.current) / 1000);
+    const instVel = (next - lastMovePosRef.current) / dt;
+    velRef.current = velRef.current * 0.55 + instVel * 0.45;
+    lastMoveTimeRef.current = now;
+    lastMovePosRef.current = next;
+
+    posRef.current = next;
+    setPos(next);
+
+    const speed = Math.abs(velRef.current);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setBlurPx(!reduced && speed > 0.6 ? Math.min(7, (speed - 0.6) * 0.85) : 0);
+
+    if (blurDecayRef.current !== null) window.clearTimeout(blurDecayRef.current);
+    blurDecayRef.current = window.setTimeout(() => {
+      if (draggingRef.current) setBlurPx(0);
+    }, 90);
+  };
+
+  const endDrag = () => {
+    if (!draggingRef.current) return;
+    const mode = dragModeRef.current;
+    draggingRef.current = false;
+    dragModeRef.current = null;
+    setScrubbing(false);
+    if (blurDecayRef.current !== null) {
+      window.clearTimeout(blurDecayRef.current);
+      blurDecayRef.current = null;
+    }
+
+    const maxIdx = Math.max(0, strip.length - 1);
+    const momentum = mode === 'ruler' ? velRef.current * 0.14 : velRef.current * 0.18;
+    let target = Math.round(clamp(posRef.current + momentum, 0, maxIdx));
+    // 主图区轻滑一小段也允许翻页
+    if (mode === 'carousel' && target === curIdx && Math.abs(velRef.current) > 0.9) {
+      target = clamp(curIdx + (velRef.current > 0 ? 1 : -1), 0, maxIdx);
+    }
+    jumpTo(target);
   };
 
   const handleSave = async () => {
     if (!photo) return;
-    setSaved(true);
     try {
       const a = document.createElement('a');
       a.href = photo.url;
@@ -168,10 +379,10 @@ export default function PhotoView() {
       document.body.appendChild(a);
       a.click();
       a.remove();
+      toast('已开始保存照片');
     } catch {
-      // fallback toast already handled
+      toast('保存失败，请稍后重试', 'err');
     }
-    window.setTimeout(() => setSaved(false), 2200);
   };
 
   const remove = async () => {
@@ -189,7 +400,6 @@ export default function PhotoView() {
   };
 
   const isCurrentLoaded = !!loadedPhoto && String(loadedPhoto.id) === String(id);
-  const displayThumb = activeStripItem?.thumb ?? (isCurrentLoaded ? loadedPhoto.thumb : (photo?.thumb ?? ''));
   const photoSrc =
     isCurrentLoaded && retryKey > 0 && !loadedPhoto.url.startsWith('blob:')
       ? `${loadedPhoto.url}${loadedPhoto.url.includes('?') ? '&' : '?'}retry=${retryKey}`
@@ -197,8 +407,38 @@ export default function PhotoView() {
         ? loadedPhoto.url
         : '';
 
+  // 当前标尺对准的近似照片（用于实时更新黑胶囊日期与副标题）
+  const nearestIdx = clamp(Math.round(pos), 0, Math.max(0, strip.length - 1));
+  const nearestItem = strip[nearestIdx] ?? activeStripItem;
+  const activeIso =
+    nearestIdx === curIdx && photo
+      ? (photo.taken_at ?? photo.uploaded_at)
+      : (nearestItem?.taken_at ?? nearestItem?.uploaded_at ?? photo?.taken_at ?? photo?.uploaded_at);
+  const dateParts = useMemo(() => parsePhotoDateParts(activeIso), [activeIso]);
+
+  const dayCount = useMemo(() => {
+    const keys = new Set<string>();
+    for (const s of strip) {
+      const dk = parsePhotoDateParts(s.taken_at ?? s.uploaded_at).dayKey;
+      if (dk) keys.add(dk);
+    }
+    return Math.max(1, keys.size);
+  }, [strip]);
+
+  // 居中瞬间标题（优先场景标签 / 人物 / 上传者瞬间）
+  const momentCaption = useMemo(() => {
+    if (nearestIdx !== curIdx) return `第 ${nearestIdx + 1} / ${strip.length} 张`;
+    if (photo?.tags && photo.tags.length > 0) return photo.tags[0];
+    if (photo?.people && photo.people.length > 0) {
+      const named = photo.people.map((p) => p.name).filter(Boolean);
+      if (named.length > 0) return named.slice(0, 2).join(' · ');
+    }
+    return photo?.uploader ? `${photo.uploader}的家庭瞬间` : '家庭相册';
+  }, [nearestIdx, curIdx, strip.length, photo]);
+
   const menuItems: AlbumMenuItem[] = photo
     ? [
+        { key: 'save', label: '保存原图到相册', icon: <Download size={16} />, onClick: () => void handleSave() },
         ...(peer
           ? [
               {
@@ -227,215 +467,300 @@ export default function PhotoView() {
           dividerBefore: true,
           onClick: () => setInfoOpen(true),
         },
+        ...(photo.can_delete
+          ? [
+              {
+                key: 'delete',
+                label: '删除照片',
+                icon: <Trash2 size={16} />,
+                danger: true,
+                dividerBefore: true,
+                onClick: () => setAsking(true),
+              },
+            ]
+          : []),
       ]
     : [];
 
-  const tone = avatarTone(photo?.uploader || '家');
+  // 计算画廊每张可见卡片的宽、高、圆角、水平中心位置（1:1 复刻视频主图 + 左右窄条胶囊）
+  const heroW = Math.min(316, Math.round(stageW * 0.74));
+  const peekW = 24;
+  const cardGap = 14;
+  const totalStrip = Math.max(1, strip.length);
+  const visibleRange: number[] = [];
+  const centerFloor = Math.round(pos);
+  for (let i = Math.max(0, centerFloor - 2); i <= Math.min(totalStrip - 1, centerFloor + 2); i += 1) {
+    visibleRange.push(i);
+  }
+
+  const widthOf = (idx: number) => {
+    const t = smoothstep(1 - Math.abs(idx - pos));
+    return peekW + (heroW - peekW) * t;
+  };
+
+  // 以 pos 为原点对称累算每张卡片的中心 X 偏移
+  const xMap = new Map<number, number>();
+  if (visibleRange.length > 0) {
+    // 找距离 pos 最近的索引作为锚点
+    const anchor = centerFloor;
+    const anchorShift = (anchor - pos) * (heroW * 0.52 + peekW * 0.5 + cardGap);
+    xMap.set(anchor, anchorShift);
+    let rightEdge = anchorShift + widthOf(anchor) / 2;
+    for (let i = anchor + 1; i <= visibleRange[visibleRange.length - 1]; i += 1) {
+      const w = widthOf(i);
+      const cx = rightEdge + cardGap + w / 2;
+      xMap.set(i, cx);
+      rightEdge = cx + w / 2;
+    }
+    let leftEdge = anchorShift - widthOf(anchor) / 2;
+    for (let i = anchor - 1; i >= visibleRange[0]; i -= 1) {
+      const w = widthOf(i);
+      const cx = leftEdge - cardGap - w / 2;
+      xMap.set(i, cx);
+      leftEdge = cx - w / 2;
+    }
+  }
+
+  // 底部刻度标尺：总刻度数 = (strip.length - 1) * SUB_TICKS + 1，左右各补几根淡出刻度营造连续感
+  const coreTicks = Math.max(1, (totalStrip - 1) * SUB_TICKS + 1);
+  const padTicks = 8;
+  const tickIndices = useMemo(() => {
+    const arr: number[] = [];
+    for (let t = -padTicks; t < coreTicks + padTicks; t += 1) arr.push(t);
+    return arr;
+  }, [coreTicks]);
 
   return (
     <div className="r-page pa-viewer">
-      <header className="pa-v-nav">
-        <button type="button" className="pa-dark-btn" onClick={back} aria-label="返回">
-          <ChevronLeft size={22} strokeWidth={2.2} />
+      {/* 顶部极简白底导航栏（左返回 / 中标题+副标题 / 右更多菜单） */}
+      <header className="pv2-nav">
+        <button type="button" className="pv2-back-btn" onClick={back} aria-label="返回">
+          <ChevronLeft size={24} strokeWidth={2.2} />
         </button>
-        {photo ? (
-          <div className="pa-v-author">
-            <span
-              className="pa-av"
-              style={{ width: 32, height: 32, background: tone.bg, color: tone.fg, fontSize: 13 }}
-            >
-              {(photo.uploader || '家').slice(0, 1)}
-            </span>
-            <div className="pa-v-author-text">
-              <b>{photo.uploader || '家人'}</b>
-              <small>{formatTime(photo.taken_at ?? photo.uploaded_at, false)}</small>
-            </div>
-          </div>
-        ) : (
-          <span />
-        )}
-        <AlbumGlassMenu dark items={menuItems} ariaLabel="照片更多操作" />
+        <div className="pv2-head-meta">
+          <h1 className="pv2-head-title">{photo?.uploader || '家人相册'}</h1>
+          <p className="pv2-head-sub">
+            {totalStrip} 张照片 · {dayCount} 天
+          </p>
+        </div>
+        <AlbumGlassMenu items={menuItems} ariaLabel="照片更多操作" />
       </header>
 
       {error && <ErrorState message={error} onRetry={reload} />}
-      {!error && !photo && (
-        <div className="pa-v-stage">
+      {!error && !photo && !activeStripItem && (
+        <div className="pv2-loading">
           <Spinner />
         </div>
       )}
 
       {(photo || activeStripItem) && (
-        <>
-          <div className="pa-v-stage" data-no-drawer onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-            <div key={id} className={`pa-v-frame${dir ? ` is-${dir}` : ''}`}>
-              {isCurrentLoaded && loadedPhoto.fix_kind && <span className="pa-v-aigc">AI 生成 · 原图已保留</span>}
-              {comparing && peer && isCurrentLoaded ? (
-                <Compare
-                  before={peer.mode === 'is-derived' ? peerUrl || peer.thumb : loadedPhoto.url}
-                  after={peer.mode === 'is-derived' ? loadedPhoto.url : peerUrl || peer.thumb}
-                />
-              ) : imgFailed ? (
-                <div className="album-retry-box dark" role="alert">
-                  <p>原图加载失败，请检查网络后重试</p>
-                  <Button
-                    kind="ghost"
-                    onClick={() => {
-                      setImgFailed(false);
-                      setFull(false);
-                      setRetryKey((k) => k + 1);
-                    }}
-                  >
-                    <RotateCcw size={16} /> 点此重试
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  {displayThumb && <img className="pa-v-img is-thumb" src={displayThumb} alt="" />}
-                  {photoSrc && (
-                    <img
-                      key={`${id}-${retryKey}`}
-                      className={`pa-v-img is-full${full ? ' is-ready' : ''}`}
-                      src={photoSrc}
-                      alt="照片"
-                      onLoad={() => setFull(true)}
-                      onError={() => setImgFailed(true)}
+        <main className="pv2-main">
+          {/* 中央可变宽度画廊（主图 + 左右窄条胶囊 + 速度模糊） */}
+          <div
+            ref={stageRef}
+            className="pv2-stage"
+            data-no-drawer
+            onPointerDown={(e) => startDrag('carousel', e)}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+          >
+            {visibleRange.map((idx) => {
+              const item = strip[idx] ?? activeStripItem;
+              if (!item) return null;
+              const dist = Math.abs(idx - pos);
+              const focus = smoothstep(1 - dist); // 1 = 正中主图, 0 = 两侧窄条
+              const w = widthOf(idx);
+              const scaleY = 0.78 + 0.22 * focus;
+              const radius = 13 + 13 * focus;
+              const opacity = dist <= 1.15 ? 0.88 + 0.12 * focus : Math.max(0, 1 - (dist - 1.15) * 2.2);
+              const cx = xMap.get(idx) ?? 0;
+              const isHero = idx === curIdx && !scrubbing && dist < 0.08;
+
+              const cardStyle: CSSProperties = {
+                width: `${w}px`,
+                borderRadius: `${radius}px`,
+                opacity,
+                transform: `translate3d(calc(-50% + ${cx}px), -50%, 0) scaleY(${scaleY})`,
+                filter: blurPx > 0.2 ? `blur(${blurPx.toFixed(2)}px)` : undefined,
+                zIndex: Math.round(10 - dist * 3),
+              };
+
+              return (
+                <div key={item.id} className={`pv2-card${focus > 0.85 ? ' is-center' : ''}`} style={cardStyle}>
+                  {idx !== curIdx && (
+                    <button
+                      type="button"
+                      className="pv2-peek-hit"
+                      aria-label={`查看第 ${idx + 1} 张照片`}
+                      onClick={() => {
+                        if (!draggingRef.current) jumpTo(idx);
+                      }}
                     />
                   )}
-                </>
-              )}
-            </div>
-          </div>
-
-          {strip.length > 1 && (
-            <section className="pa-strip" ref={stripRef} data-no-drawer aria-label="照片胶片条">
-              {strip.map((item, idx) => {
-                const active = String(item.id) === String(id);
-                return (
-                  <button
-                    key={item.id}
-                    ref={active ? activeThumb : null}
-                    type="button"
-                    className={`pa-thumb${active ? ' is-active' : ''}`}
-                    aria-label={`查看第 ${idx + 1} 张照片`}
-                    aria-current={active ? 'true' : undefined}
-                    onClick={() => jumpTo(idx)}
-                  >
-                    <img src={item.thumb} alt="" loading="lazy" decoding="async" />
-                  </button>
-                );
-              })}
-            </section>
-          )}
-
-          <div className="pa-v-dock">
-            <button type="button" className="pa-v-act" aria-label="照片详情" onClick={() => setInfoOpen(true)}>
-              <Info size={20} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              className={`pa-save-pill${saved ? ' is-saved' : ''}`}
-              onClick={() => void handleSave()}
-            >
-              {saved ? (
-                <>
-                  <Check size={17} strokeWidth={2.8} aria-hidden="true" />
-                  已保存
-                </>
-              ) : (
-                <>
-                  <Download size={17} strokeWidth={2.3} aria-hidden="true" />
-                  保存
-                </>
-              )}
-            </button>
-            {photo?.can_delete ? (
-              <button type="button" className="pa-v-act is-del" aria-label="删除照片" onClick={() => setAsking(true)}>
-                <Trash2 size={20} strokeWidth={2} />
-              </button>
-            ) : (
-              <span style={{ width: 48 }} />
-            )}
-          </div>
-
-          {photo && infoOpen && (
-            <Sheet title="照片详情" onClose={() => setInfoOpen(false)}>
-              <dl className="pa-info-dl">
-                <div>
-                  <dt>拍摄时间</dt>
-                  <dd>{photo.taken_at ? formatTime(photo.taken_at) : '无拍摄时间'}</dd>
-                </div>
-                <div>
-                  <dt>上传时间</dt>
-                  <dd>{formatTime(photo.uploaded_at)}</dd>
-                </div>
-                <div>
-                  <dt>来源</dt>
-                  <dd>
-                    {photo.uploader} {photo.fix_kind ? FIX_NAMES[photo.fix_kind] : '上传'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>文件大小</dt>
-                  <dd>{formatSize(photo.size)}</dd>
-                </div>
-              </dl>
-              {(photo.people.length > 0 || photo.tags.length > 0 || photo.source || photo.derived.length > 0) && (
-                <div className="album-view-chips">
-                  {photo.source && (
-                    <Link
-                      to={`/s/album/photo/${photo.source.id}`}
-                      replace
-                      className="fixed"
-                      onClick={() => setInfoOpen(false)}
-                    >
-                      看原照片
-                    </Link>
+                  {isHero && isCurrentLoaded && loadedPhoto.fix_kind && (
+                    <span className="pv2-aigc">AI 生成 · 原图已保留</span>
                   )}
-                  {photo.derived.map((d) => (
-                    <Link key={d.id} to={`/s/album/photo/${d.id}`} className="fixed" onClick={() => setInfoOpen(false)}>
-                      {FIX_NAMES[d.kind] ?? '修复'}后的
-                    </Link>
-                  ))}
-                  {photo.people.map((p) => (
-                    <Link
-                      key={p.id}
-                      to={`/s/album/person/${p.id}`}
-                      className="person"
-                      onClick={() => setInfoOpen(false)}
-                    >
-                      {p.name || '未命名'}
-                    </Link>
-                  ))}
-                  {photo.tags.map((t) => (
-                    <Link key={t} to={`/s/album/scene/${encodeURIComponent(t)}`} onClick={() => setInfoOpen(false)}>
-                      # {t}
-                    </Link>
-                  ))}
+                  {isHero && comparing && peer && isCurrentLoaded ? (
+                    <Compare
+                      before={peer.mode === 'is-derived' ? peerUrl || peer.thumb : loadedPhoto.url}
+                      after={peer.mode === 'is-derived' ? loadedPhoto.url : peerUrl || peer.thumb}
+                    />
+                  ) : isHero && imgFailed ? (
+                    <div className="pv2-retry" role="alert">
+                      <p>原图加载失败</p>
+                      <Button
+                        kind="ghost"
+                        onClick={() => {
+                          setImgFailed(false);
+                          setFull(false);
+                          setRetryKey((k) => k + 1);
+                        }}
+                      >
+                        <RotateCcw size={16} /> 重试
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <img className="pv2-img is-thumb" src={item.thumb} alt="" draggable={false} />
+                      {idx === curIdx && photoSrc && (
+                        <img
+                          key={`${id}-${retryKey}`}
+                          className={`pv2-img is-full${full ? ' is-ready' : ''}`}
+                          src={photoSrc}
+                          alt="照片"
+                          draggable={false}
+                          onLoad={() => setFull(true)}
+                          onError={() => setImgFailed(true)}
+                        />
+                      )}
+                    </>
+                  )}
                 </div>
-              )}
-            </Sheet>
-          )}
+              );
+            })}
+          </div>
 
-          {photo && sharingSheet && (
-            <Sheet title="加入家庭共享相册" onClose={() => setSharingSheet(false)}>
-              <AddExistingPhoto key={photo.id} photo={photo.id} onAdded={() => setSharingSheet(false)} />
-            </Sheet>
-          )}
-          {photo && fixing && <FixSheet photo={photo} kind={fixing} onClose={() => setFixing(null)} />}
-          {asking && (
-            <Sheet title="删除这张照片？" onClose={() => setAsking(false)} busy={busy}>
-              <p className="album-sheet-p">先放进回收站，30 天内可以恢复，之后自动彻底删除。</p>
-              <div className="album-row">
-                <Button kind="ghost" onClick={() => setAsking(false)} disabled={busy}>
-                  不删了
-                </Button>
-                <Button kind="danger" loading={busy} onClick={remove}>
-                  删除
-                </Button>
+          {/* 居中瞬间标题 */}
+          <div className={`pv2-caption${blurPx > 1.2 ? ' is-blur' : ''}`}>{momentCaption}</div>
+
+          {/* 底部时间黑胶囊 + 居中黑色指针 + 可拖拽滚动刻度尺 */}
+          <section
+            className="pv2-scrubber"
+            data-no-drawer
+            aria-label="照片时间标尺"
+            onPointerDown={(e) => startDrag('ruler', e)}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+          >
+            <div className="pv2-pill" aria-live="polite">
+              <span className="pv2-pill-date">{dateParts.date}</span>
+              <span className={`pv2-pill-time${blurPx > 1.2 ? ' is-blur' : ''}`}>{dateParts.time}</span>
+            </div>
+            <div className="pv2-ruler-wrap">
+              <span className="pv2-needle" aria-hidden="true" />
+              <div
+                className="pv2-ticks"
+                style={{
+                  transform: `translate3d(${-pos * STEP_PX}px, 0, 0)`,
+                }}
+              >
+                {tickIndices.map((t) => {
+                  const inBounds = t >= 0 && t < coreTicks;
+                  const distFromNeedle = Math.abs(t - pos * SUB_TICKS);
+                  const wave = Math.exp(-(distFromNeedle * distFromNeedle) / 28);
+                  const isMajor = inBounds && t % SUB_TICKS === 0;
+                  const h = Math.round(13 + wave * 11 + (isMajor ? 2 : 0));
+                  return (
+                    <span
+                      key={t}
+                      className={`pv2-tick${isMajor ? ' is-major' : ''}${inBounds ? '' : ' is-ghost'}`}
+                      style={{
+                        left: `${t * TICK_GAP}px`,
+                        height: `${h}px`,
+                      }}
+                    />
+                  );
+                })}
               </div>
-            </Sheet>
+            </div>
+          </section>
+        </main>
+      )}
+
+      {photo && infoOpen && (
+        <Sheet title="照片详情" onClose={() => setInfoOpen(false)}>
+          <dl className="pa-info-dl">
+            <div>
+              <dt>拍摄时间</dt>
+              <dd>{photo.taken_at ? formatTime(photo.taken_at) : '无拍摄时间'}</dd>
+            </div>
+            <div>
+              <dt>上传时间</dt>
+              <dd>{formatTime(photo.uploaded_at)}</dd>
+            </div>
+            <div>
+              <dt>来源</dt>
+              <dd>
+                {photo.uploader} {photo.fix_kind ? FIX_NAMES[photo.fix_kind] : '上传'}
+              </dd>
+            </div>
+            <div>
+              <dt>文件大小</dt>
+              <dd>{formatSize(photo.size)}</dd>
+            </div>
+          </dl>
+          {(photo.people.length > 0 || photo.tags.length > 0 || photo.source || photo.derived.length > 0) && (
+            <div className="album-view-chips">
+              {photo.source && (
+                <Link
+                  to={`/s/album/photo/${photo.source.id}`}
+                  replace
+                  className="fixed"
+                  onClick={() => setInfoOpen(false)}
+                >
+                  看原照片
+                </Link>
+              )}
+              {photo.derived.map((d) => (
+                <Link key={d.id} to={`/s/album/photo/${d.id}`} className="fixed" onClick={() => setInfoOpen(false)}>
+                  {FIX_NAMES[d.kind] ?? '修复'}后的
+                </Link>
+              ))}
+              {photo.people.map((p) => (
+                <Link key={p.id} to={`/s/album/person/${p.id}`} className="person" onClick={() => setInfoOpen(false)}>
+                  {p.name || '未命名'}
+                </Link>
+              ))}
+              {photo.tags.map((t) => (
+                <Link key={t} to={`/s/album/scene/${encodeURIComponent(t)}`} onClick={() => setInfoOpen(false)}>
+                  # {t}
+                </Link>
+              ))}
+            </div>
           )}
-        </>
+        </Sheet>
+      )}
+
+      {photo && sharingSheet && (
+        <Sheet title="加入家庭共享相册" onClose={() => setSharingSheet(false)}>
+          <AddExistingPhoto key={photo.id} photo={photo.id} onAdded={() => setSharingSheet(false)} />
+        </Sheet>
+      )}
+      {photo && fixing && <FixSheet photo={photo} kind={fixing} onClose={() => setFixing(null)} />}
+      {asking && (
+        <Sheet title="删除这张照片？" onClose={() => setAsking(false)} busy={busy}>
+          <p className="album-sheet-p">先放进回收站，30 天内可以恢复，之后自动彻底删除。</p>
+          <div className="album-row">
+            <Button kind="ghost" onClick={() => setAsking(false)} disabled={busy}>
+              不删了
+            </Button>
+            <Button kind="danger" loading={busy} onClick={remove}>
+              删除
+            </Button>
+          </div>
+        </Sheet>
       )}
     </div>
   );
