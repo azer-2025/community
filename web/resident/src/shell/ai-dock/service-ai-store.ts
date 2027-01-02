@@ -11,6 +11,7 @@ export interface ServiceAiMsg {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  photo?: string;
   reasoning?: string;
   thinkingSec?: number;
   steps?: { label: string; done: boolean }[];

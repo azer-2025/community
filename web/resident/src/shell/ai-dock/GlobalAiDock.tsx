@@ -1,4 +1,18 @@
-import { ArrowUp, Check, ChevronDown, Folder, Loader2, Mic, Plus, Sparkles, SquarePen, X } from 'lucide-react';
+import {
+  ArrowUp,
+  AudioLines,
+  Camera,
+  Check,
+  ChevronDown,
+  Folder,
+  Image as ImageIcon,
+  Loader2,
+  Mic,
+  Plus,
+  Sparkles,
+  SquarePen,
+  X,
+} from 'lucide-react';
 import { type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, api, clearApiCache, tokenStore, useResidentToken } from '../../api/client';
@@ -41,6 +55,7 @@ export function GlobalAiDock() {
   const metaKey = meta?.key ?? null;
 
   const [draft, setDraft] = useState('');
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [menu, setMenu] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [sheetMounted, setSheetMounted] = useState(false);
@@ -56,6 +71,8 @@ export function GlobalAiDock() {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const albumInputRef = useRef<HTMLInputElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ y: number; t: number; v: number } | null>(null);
   const asrRef = useRef<AbortController | null>(null);
@@ -213,8 +230,27 @@ export function GlobalAiDock() {
 
   if (!token || !meta) return null;
 
+  const pickPhoto = (files: FileList | null) => {
+    const f = files?.[0];
+    if (!f) return;
+    setPhoto((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url);
+      return { file: f, url: URL.createObjectURL(f) };
+    });
+    setMenu(false);
+    window.setTimeout(() => inputRef.current?.focus(), 60);
+  };
+
+  const clearPhoto = () => {
+    setPhoto((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+  };
+
   const startNew = () => {
     setMenu(false);
+    clearPhoto();
     setSessionId(newServiceSessionId());
     setConvId(null);
     setMessages([]);
@@ -223,14 +259,22 @@ export function GlobalAiDock() {
   };
 
   const send = async (rawText: string) => {
-    const text = rawText.trim();
-    if (!text || busy) return;
+    const cleanText = rawText.trim();
+    const attached = photo;
+    if ((!cleanText && !attached) || busy) return;
+    const text = cleanText || '请帮我看看这张图片并处理';
     setMenu(false);
     setDraft('');
+    setPhoto(null);
     setExpanded(true);
     setBusy(true);
 
-    const userMsg: ServiceAiMsg = { id: `u-${Date.now()}`, role: 'user', text };
+    const userMsg: ServiceAiMsg = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      text,
+      photo: attached?.url,
+    };
     const aiId = `a-${Date.now() + 1}`;
     const aiPlaceholder: ServiceAiMsg = {
       id: aiId,
@@ -273,7 +317,8 @@ export function GlobalAiDock() {
         setConvId(cid);
       }
 
-      const promptToSend = isFirstTurn ? `【当前所在服务：${meta.name}】${text}` : text;
+      const basePrompt = attached ? `【用户上传了图片：${attached.file.name || '现场照片'}】${text}` : text;
+      const promptToSend = isFirstTurn ? `【当前所在服务：${meta.name}】${basePrompt}` : basePrompt;
       let accContent = '';
       let accReasoning = '';
       let accSteps: { label: string; done: boolean }[] = [];
@@ -493,7 +538,8 @@ export function GlobalAiDock() {
               {messages.map((m) =>
                 m.role === 'user' ? (
                   <div key={m.id} className="gai-msg-user">
-                    {m.text}
+                    {m.photo && <img src={m.photo} alt="已上传图片" className="gai-msg-photo" />}
+                    <span>{m.text}</span>
                   </div>
                 ) : (
                   <div key={m.id} className="gai-msg-ai">
@@ -527,13 +573,43 @@ export function GlobalAiDock() {
           </>
         )}
 
-        {menu && !sheetMounted && (
+        {menu && (
           <div className="gai-menu">
+            <button
+              type="button"
+              onClick={() => {
+                setMenu(false);
+                cameraInputRef.current?.click();
+              }}
+            >
+              <Camera size={14} strokeWidth={2.1} />
+              拍照
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenu(false);
+                albumInputRef.current?.click();
+              }}
+            >
+              <ImageIcon size={14} strokeWidth={2.1} />
+              上传图片
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenu(false);
+                audioInputRef.current?.click();
+              }}
+            >
+              <AudioLines size={14} strokeWidth={2.1} />
+              上传语音
+            </button>
             <button type="button" onClick={startNew}>
               <SquarePen size={14} strokeWidth={2.1} />
               新会话
             </button>
-            {messages.length > 0 && (
+            {!sheetMounted && messages.length > 0 && (
               <button
                 type="button"
                 onClick={() => {
@@ -558,6 +634,37 @@ export function GlobalAiDock() {
           </div>
         )}
 
+        {photo && (
+          <div className="gai-attach-preview">
+            <img src={photo.url} alt="待发送图片预览" />
+            <span>已选图片，发送后将结合照片回复</span>
+            <button type="button" aria-label="移除图片" onClick={clearPhoto}>
+              <X size={14} strokeWidth={2.4} />
+            </button>
+          </div>
+        )}
+
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={(e) => {
+            pickPhoto(e.currentTarget.files);
+            e.currentTarget.value = '';
+          }}
+        />
+        <input
+          ref={albumInputRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            pickPhoto(e.currentTarget.files);
+            e.currentTarget.value = '';
+          }}
+        />
         <input
           ref={audioInputRef}
           type="file"
@@ -654,7 +761,7 @@ export function GlobalAiDock() {
                 }}
                 onChange={(e) => setDraft(e.target.value)}
               />
-              {draft.trim() ? (
+              {draft.trim() || photo ? (
                 <button type="submit" className="gai-send" aria-label="发送" disabled={busy}>
                   <ArrowUp size={18} strokeWidth={2.4} />
                 </button>
